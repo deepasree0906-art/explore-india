@@ -3,27 +3,106 @@
 
 <head>
     <meta charset="UTF-8">
+
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Explore Goa</title>
+    <title>Explore Goa | Explore India</title>
 
     <link rel="stylesheet" href="style.css">
+
+    <style>
+        /* Goa Page Styling */
+
+        .goa-hero {
+            background: linear-gradient(
+                120deg,
+                #008080,
+                #48c9b0
+            );
+
+            color: white;
+            text-align: center;
+            padding: 80px 20px;
+        }
+
+        .goa-hero h1 {
+            font-size: 40px;
+            margin-bottom: 15px;
+        }
+
+        .goa-hero p {
+            font-size: 18px;
+        }
+
+        .goa-back-link {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .goa-back-link:hover {
+            color: #ffd166;
+        }
+
+        .goa-card-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .goa-place-icon {
+            font-size: 70px;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .goa-hero {
+                padding: 60px 20px;
+            }
+
+            .goa-hero h1 {
+                font-size: 30px;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
+    <!-- Navigation Bar -->
+
     <header>
-        <nav>
-            <h2>🌍 Explore India</h2>
-            <a href="index.html">← Back to Home</a>
+        <nav class="navbar">
+
+            <h2 class="logo">🌍 Explore India</h2>
+
+            <a href="index.html"
+               class="goa-back-link">
+                ← Back to Home
+            </a>
+
         </nav>
     </header>
 
+
+    <!-- Goa Hero Section -->
+
     <section class="goa-hero">
+
         <h1>🏖️ Explore Goa</h1>
-        <p>Discover beautiful places to visit in Goa</p>
+
+        <p>
+            Discover beautiful places to visit in Goa.
+        </p>
+
     </section>
+
+
+    <!-- Famous Tourist Places -->
 
     <section id="places">
 
@@ -31,128 +110,116 @@
 
         <div class="container">
 
+
+            <!-- Baga Beach -->
+
             <div class="card">
-                <img src="images/baga-beach.jpg"
-     alt="Baga Beach Goa"
-     class="place-image">
+
+                <img
+                    src="baga%20beach.jpg"
+                    alt="Baga Beach Goa"
+                    class="goa-card-image"
+                >
+
                 <h3>Baga Beach</h3>
-                <p>Enjoy the beach and its lively atmosphere.</p>
-                <a href="https://www.google.com/maps/search/?api=1&query=Baga+Beach+Goa"
-                   target="_blank" rel="noopener noreferrer"
-                   class="view-btn">
+
+                <p>
+                    Enjoy the beach and its lively atmosphere.
+                </p>
+
+                <a
+                    href="https://www.google.com/maps/search/?api=1&query=Baga+Beach+Goa"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="view-btn"
+                >
                     View Location
                 </a>
+
             </div>
 
+
+            <!-- Fort Aguada -->
+
             <div class="card">
-                <div class="place-icon">🏰</div>
+
+                <div class="goa-place-icon">🏰</div>
+
                 <h3>Fort Aguada</h3>
-                <p>Explore a historic fort with sea views.</p>
-                <a href="https://www.google.com/maps/search/?api=1&query=Fort+Aguada+Goa"
-                   target="_blank" rel="noopener noreferrer"
-                   class="view-btn">
+
+                <p>
+                    Explore a historic fort with beautiful sea views.
+                </p>
+
+                <a
+                    href="https://www.google.com/maps/search/?api=1&query=Fort+Aguada+Goa"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="view-btn"
+                >
                     View Location
                 </a>
+
             </div>
 
+
+            <!-- Basilica of Bom Jesus -->
+
             <div class="card">
-                <div class="place-icon">⛪</div>
+
+                <div class="goa-place-icon">⛪</div>
+
                 <h3>Basilica of Bom Jesus</h3>
-                <p>Discover Goa's historic architecture.</p>
-                <a href="https://www.google.com/maps/search/?api=1&query=Basilica+of+Bom+Jesus+Goa"
-                   target="_blank" rel="noopener noreferrer"
-                   class="view-btn">
+
+                <p>
+                    Discover Goa's historic architecture.
+                </p>
+
+                <a
+                    href="https://www.google.com/maps/search/?api=1&query=Basilica+of+Bom+Jesus+Goa"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="view-btn"
+                >
                     View Location
                 </a>
+
             </div>
 
+
+            <!-- Dudhsagar Waterfalls -->
+
             <div class="card">
-                <div class="place-icon">🌊</div>
+
+                <div class="goa-place-icon">🌊</div>
+
                 <h3>Dudhsagar Waterfalls</h3>
-                <p>Enjoy spectacular waterfall scenery.</p>
-                <a href="https://www.google.com/maps/search/?api=1&query=Dudhsagar+Waterfalls+Goa"
-                   target="_blank" rel="noopener noreferrer"
-                   class="view-btn">
-                    View Location
-                </a>
-            </div>
 
-            <div class="card">
-                <div class="place-icon">🌴</div>
-                <h3>Calangute Beach</h3>
-                <p>Discover one of Goa's popular beaches.</p>
-                <a href="https://www.google.com/maps/search/?api=1&query=Calangute+Beach+Goa"
-                   target="_blank" rel="noopener noreferrer"
-                   class="view-btn">
-                    View Location
-                </a>
-            </div>
+                <p>
+                    Enjoy spectacular waterfall scenery.
+                </p>
 
-            <div class="card">
-                <div class="place-icon">🌅</div>
-                <h3>Chapora Fort</h3>
-                <p>Explore a historic fort with scenic views.</p>
-                <a href="https://www.google.com/maps/search/?api=1&query=Chapora+Fort+Goa"
-                   target="_blank" rel="noopener noreferrer"
-                   class="view-btn">
+                <a
+                    href="https://www.google.com/maps/search/?api=1&query=Dudhsagar+Waterfalls+Goa"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="view-btn"
+                >
                     View Location
                 </a>
+
             </div>
 
         </div>
 
     </section>
 
+
+    <!-- Footer -->
+
     <footer>
-        <p>Explore India | Tourist Places Website</p>
+        <p>© 2026 Explore India</p>
     </footer>
 
 </body>
 </html>
-/* Clickable destination cards */
-
-.destination-link {
-    text-decoration: none;
-    color: inherit;
-    display: block;
-}
-
-.destination-link:focus-visible {
-    outline: 3px solid #008080;
-    outline-offset: 4px;
-}
-
-/* Goa Page */
-
-.goa-hero {
-    background: linear-gradient(
-        120deg,
-        #00a896,
-        #028090
-    );
-
-    color: white;
-    text-align: center;
-    padding: 80px 20px;
-}
-
-.goa-hero h1 {
-    font-size: 40px;
-    margin-bottom: 15px;
-}
-
-/* Buttons */
-
-.view-btn {
-    display: inline-block;
-    margin-top: 15px;
-    background-color: #008080;
-    color: white;
-    padding: 10px 18px;
-    border-radius: 6px;
-    text-decoration: none;
-}
-
-.view-btn:hover {
-    background-color: #005f5f;
-}
