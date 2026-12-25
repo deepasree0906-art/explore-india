@@ -576,3 +576,67 @@ footer {
         height: 200px;
     }
 }
+/* Booking Pages */
+
+.booking-section {
+    max-width: 600px;
+    margin: 40px auto;
+    padding: 30px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.booking-section h2 {
+    text-align: center;
+    color: #006d77;
+    margin-bottom: 25px;
+}
+
+.booking-section form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.booking-section label {
+    font-weight: bold;
+}
+
+.booking-section input,
+.booking-section select {
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.booking-section button {
+    background: #008080;
+    color: white;
+    border: none;
+    padding: 14px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.booking-section button:hover {
+    background: #006666;
+}
+
+.booking-section #hotelResponse,
+.booking-section #guideResponse {
+    margin-top: 15px;
+    text-align: center;
+    font-weight: bold;
+    color: #006d77;
+}
+
+@media (max-width: 600px) {
+    .booking-section {
+        margin: 20px 12px;
+        padding: 20px;
+    }
+}

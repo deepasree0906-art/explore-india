@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Hotel Booking | Explore India</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <nav class="navbar">
+
+            <h2 class="logo">🌍 Explore India</h2>
+
+            <a href="index.html" class="goa-back-link">
+                ← Back to Home
+            </a>
+
+        </nav>
+    </header>
+
+    <section class="hero">
+        <h1>🏨 Hotel Booking</h1>
+        <p>Submit a hotel booking request for your trip.</p>
+    </section>
+
+    <section class="booking-section">
+
+        <h2>Hotel Booking Request</h2>
+
+        <form id="hotelForm">
+
+            <label for="hotelName">Your Name</label>
+            <input type="text"
+                   id="hotelName"
+                   required>
+
+            <label for="hotelEmail">Email Address</label>
+            <input type="email"
+                   id="hotelEmail"
+                   required>
+
+            <label for="hotelDestination">Destination</label>
+
+            <select id="hotelDestination" required>
+                <option value="">Select Destination</option>
+                <option>Goa</option>
+                <option>Manali</option>
+                <option>Kerala</option>
+                <option>Jaipur</option>
+                <option>Ooty</option>
+                <option>Munnar</option>
+            </select>
+
+            <label for="checkin">Check-in Date</label>
+            <input type="date"
+                   id="checkin"
+                   required>
+
+            <label for="checkout">Check-out Date</label>
+            <input type="date"
+                   id="checkout"
+                   required>
+
+            <label for="guests">Number of Guests</label>
+            <input type="number"
+                   id="guests"
+                   min="1"
+                   required>
+
+            <button type="submit">
+                Submit Booking Request
+            </button>
+
+        </form>
+
+        <p id="hotelResponse"></p>
+
+    </section>
+
+    <script>
+        const hotelForm = document.getElementById("hotelForm");
+        const hotelResponse = document.getElementById("hotelResponse");
+
+        hotelForm.addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const checkin = document.getElementById("checkin").value;
+            const checkout = document.getElementById("checkout").value;
+
+            if (checkout <= checkin) {
+                hotelResponse.textContent =
+                    "Check-out must be after check-in.";
+                return;
+            }
+
+            hotelResponse.textContent =
+                "Demo request recorded on this page. No hotel has been booked.";
+
+            hotelForm.reset();
+        });
+    </script>
+
+</body>
+</html>

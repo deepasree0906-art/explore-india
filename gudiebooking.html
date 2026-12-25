@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Tourist Guide Booking | Explore India</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <nav class="navbar">
+
+            <h2 class="logo">🌍 Explore India</h2>
+
+            <a href="index.html">
+                ← Back to Home
+            </a>
+
+        </nav>
+    </header>
+
+    <section class="hero">
+        <h1>🧑‍💼 Tourist Guide Booking</h1>
+        <p>Submit a request for a tourist guide.</p>
+    </section>
+
+    <section class="booking-section">
+
+        <h2>Tourist Guide Request</h2>
+
+        <form id="guideForm">
+
+            <label for="guideName">Your Name</label>
+            <input type="text"
+                   id="guideName"
+                   required>
+
+            <label for="guideEmail">Email Address</label>
+            <input type="email"
+                   id="guideEmail"
+                   required>
+
+            <label for="guideDestination">Destination</label>
+
+            <select id="guideDestination" required>
+                <option value="">Select Destination</option>
+                <option>Goa</option>
+                <option>Manali</option>
+                <option>Kerala</option>
+                <option>Jaipur</option>
+                <option>Ooty</option>
+                <option>Munnar</option>
+            </select>
+
+            <label for="guideDate">Travel Date</label>
+            <input type="date"
+                   id="guideDate"
+                   required>
+
+            <label for="guidePeople">Number of Travellers</label>
+            <input type="number"
+                   id="guidePeople"
+                   min="1"
+                   required>
+
+            <button type="submit">
+                Submit Guide Request
+            </button>
+
+        </form>
+
+        <p id="guideResponse"></p>
+
+    </section>
+
+    <script>
+        const guideForm = document.getElementById("guideForm");
+        const guideResponse = document.getElementById("guideResponse");
+
+        guideForm.addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            guideResponse.textContent =
+                "Demo request recorded on this page. No guide has been booked.";
+
+            guideForm.reset();
+        });
+    </script>
+
+</body>
+</html>
