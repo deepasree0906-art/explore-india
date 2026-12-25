@@ -1,3 +1,9 @@
+/* ==========================================
+   EXPLORE INDIA TOURISM WEBSITE
+   COMPLETE STYLESHEET
+========================================== */
+
+
 /* General Styling */
 
 * {
@@ -6,38 +12,74 @@
     box-sizing: border-box;
 }
 
+html {
+    scroll-behavior: smooth;
+}
+
 body {
     font-family: Arial, sans-serif;
     background-color: #f5f7fa;
     color: #333;
+    line-height: 1.6;
 }
 
-/* Navigation Bar */
 
-nav {
-    background-color: #008080;
+/* ==========================================
+   NAVIGATION BAR
+========================================== */
+
+nav,
+.navbar {
+    background-color: #006d77;
     color: white;
-    padding: 20px;
+    padding: 20px 6%;
 
     display: flex;
     justify-content: space-between;
     align-items: center;
+
     flex-wrap: wrap;
     gap: 15px;
 }
 
-nav ul {
+.logo {
+    color: white;
+    font-size: 26px;
+    font-weight: bold;
+}
+
+nav ul,
+.nav-links {
     display: flex;
     list-style: none;
-    gap: 20px;
+    gap: 30px;
+    flex-wrap: wrap;
 }
 
-nav a {
+nav a,
+.nav-links a {
     color: white;
     text-decoration: none;
+    font-size: 17px;
+    font-weight: bold;
+    transition: color 0.3s ease;
 }
 
-/* Home Section */
+nav a:hover,
+.nav-links a:hover {
+    color: #ffd166;
+}
+
+nav a:focus-visible,
+.nav-links a:focus-visible {
+    outline: 2px solid #ffd166;
+    outline-offset: 4px;
+}
+
+
+/* ==========================================
+   HOME / HERO SECTION
+========================================== */
 
 .hero {
     text-align: center;
@@ -59,18 +101,34 @@ nav a {
 
 .hero p {
     margin-bottom: 30px;
+    font-size: 18px;
 }
 
 .btn {
     background-color: white;
     color: #008080;
+
     padding: 12px 25px;
+
     text-decoration: none;
     border-radius: 8px;
+
     display: inline-block;
+    font-weight: bold;
+
+    transition: transform 0.3s ease,
+                background-color 0.3s ease;
 }
 
-/* Tourist Places */
+.btn:hover {
+    background-color: #e0f2f1;
+    transform: translateY(-3px);
+}
+
+
+/* ==========================================
+   TOURIST PLACES SECTION
+========================================== */
 
 #places {
     padding: 50px 20px;
@@ -79,18 +137,35 @@ nav a {
 
 #places h2 {
     margin-bottom: 25px;
+    color: #006d77;
+    font-size: 30px;
 }
+
+
+/* Search Bar */
 
 #search {
     padding: 12px;
+
     width: 90%;
     max-width: 400px;
+
     border: 1px solid #ccc;
     border-radius: 8px;
+
     margin-bottom: 30px;
+    font-size: 16px;
 }
 
-/* Cards */
+#search:focus {
+    outline: 2px solid #008080;
+    outline-offset: 2px;
+}
+
+
+/* ==========================================
+   TOURIST DESTINATION CARDS
+========================================== */
 
 .container {
     display: grid;
@@ -99,75 +174,243 @@ nav a {
         repeat(auto-fit, minmax(220px, 1fr));
 
     gap: 25px;
+
     max-width: 1100px;
     margin: auto;
 }
 
+.destination-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    height: 100%;
+}
+
 .card {
     background-color: white;
+
     padding: 25px;
+    height: 100%;
 
     border-radius: 12px;
+    overflow: hidden;
 
     box-shadow:
         0 4px 12px rgba(0, 0, 0, 0.1);
 
-    transition: transform 0.3s;
+    transition:
+        transform 0.3s ease,
+        box-shadow 0.3s ease;
 }
 
 .card:hover {
     transform: translateY(-8px);
+
+    box-shadow:
+        0 8px 25px rgba(0, 0, 0, 0.15);
 }
+
+.card h3 {
+    color: #008080;
+    margin-bottom: 10px;
+    font-size: 22px;
+}
+
+.card p {
+    line-height: 1.6;
+    margin-bottom: 10px;
+}
+
+
+/* ==========================================
+   TOURIST PLACE IMAGES
+========================================== */
 
 .place-icon {
     font-size: 70px;
     margin-bottom: 15px;
 }
 
-.card h3 {
-    color: #008080;
-    margin-bottom: 10px;
+/* Prevent image wrappers from behaving like emojis */
+
+.place-icon:has(.place-image) {
+    font-size: inherit;
+    margin-bottom: 0;
 }
 
-.card p {
-    line-height: 1.6;
+.place-image {
+    width: 100%;
+    height: 200px;
+
+    object-fit: cover;
+    display: block;
+
+    border-radius: 10px;
+    margin-bottom: 15px;
 }
 
-/* About Section */
+
+/* ==========================================
+   EXPLORE BUTTONS
+========================================== */
+
+.view-btn {
+    display: inline-block;
+
+    margin-top: 15px;
+    padding: 10px 20px;
+
+    background-color: #008080;
+    color: white;
+
+    border-radius: 8px;
+    font-weight: bold;
+
+    text-decoration: none;
+
+    transition:
+        background-color 0.3s ease,
+        transform 0.3s ease;
+}
+
+.view-btn:hover,
+.destination-link:hover .view-btn {
+    background-color: #006666;
+}
+
+.view-btn:focus-visible,
+.btn:focus-visible {
+    outline: 2px solid #006d77;
+    outline-offset: 3px;
+}
+
+
+/* ==========================================
+   ABOUT SECTION
+========================================== */
 
 #about {
     padding: 50px 20px;
+
     background-color: #e0f2f1;
     text-align: center;
 }
 
 #about h2 {
     margin-bottom: 20px;
+    color: #006d77;
+    font-size: 30px;
 }
 
-/* Footer */
+#about p {
+    max-width: 750px;
+    margin: auto;
+    font-size: 17px;
+}
+
+
+/* ==========================================
+   CONTACT SECTION
+========================================== */
+
+#contact {
+    padding: 60px 20px;
+
+    background-color: #e0f2f1;
+    text-align: center;
+}
+
+#contact h2 {
+    color: #006d77;
+    font-size: 30px;
+
+    margin-bottom: 25px;
+}
+
+
+/* Contact Form */
+
+#contactForm {
+    max-width: 500px;
+    margin: auto;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 15px;
+}
+
+#contactForm input,
+#contactForm textarea {
+    width: 100%;
+
+    padding: 14px;
+
+    border: 1px solid #ccc;
+    border-radius: 8px;
+
+    font-size: 16px;
+    font-family: Arial, sans-serif;
+}
+
+#contactForm input:focus,
+#contactForm textarea:focus {
+    outline: 2px solid #008080;
+    outline-offset: 2px;
+}
+
+#contactForm textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+#contactForm button {
+    padding: 14px;
+
+    background-color: #008080;
+    color: white;
+
+    border: none;
+    border-radius: 8px;
+
+    font-size: 16px;
+    font-weight: bold;
+
+    cursor: pointer;
+
+    transition: background-color 0.3s ease;
+}
+
+#contactForm button:hover {
+    background-color: #006666;
+}
+
+#contactForm button:focus-visible {
+    outline: 2px solid #006d77;
+    outline-offset: 3px;
+}
+
+#response {
+    margin-top: 15px;
+}
+
+
+/* ==========================================
+   FOOTER
+========================================== */
 
 footer {
     background-color: #006666;
     color: white;
+
     text-align: center;
     padding: 20px;
 }
 
-/* Mobile Design */
 
-@media (max-width: 600px) {
-
-    nav {
-        justify-content: center;
-    }
-
-    .hero h1 {
-        font-size: 28px;
-    }
-
-}
-/* Manali Page */
+/* ==========================================
+   MANALI PAGE
+========================================== */
 
 .manali-hero {
     background: linear-gradient(
@@ -185,7 +428,11 @@ footer {
     font-size: 40px;
     margin-bottom: 15px;
 }
-/* Kerala Page */
+
+
+/* ==========================================
+   KERALA PAGE
+========================================== */
 
 .kerala-hero {
     background: linear-gradient(
@@ -203,7 +450,11 @@ footer {
     font-size: 40px;
     margin-bottom: 15px;
 }
-/* Jaipur Page */
+
+
+/* ==========================================
+   JAIPUR PAGE
+========================================== */
 
 .jaipur-hero {
     background: linear-gradient(
@@ -221,7 +472,11 @@ footer {
     font-size: 40px;
     margin-bottom: 15px;
 }
-/* Ooty Page */
+
+
+/* ==========================================
+   OOTY PAGE
+========================================== */
 
 .ooty-hero {
     background: linear-gradient(
@@ -239,7 +494,11 @@ footer {
     font-size: 40px;
     margin-bottom: 15px;
 }
-/* Munnar Page */
+
+
+/* ==========================================
+   MUNNAR PAGE
+========================================== */
 
 .munnar-hero {
     background: linear-gradient(
@@ -257,59 +516,63 @@ footer {
     font-size: 40px;
     margin-bottom: 15px;
 }
-/* Tourist Place Images */
 
-.place-image {
-    width: 100%;
-    height: 200px;
-    object-fit: cover;
-    border-radius: 10px;
-    margin-bottom: 15px;
-}
-/* New Navigation Bar */
 
-.navbar {
-    background-color: #006d77;
-    padding: 20px 6%;
-
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    flex-wrap: wrap;
-    gap: 15px;
-}
-
-.logo {
-    color: white;
-    font-size: 26px;
-}
-
-.nav-links {
-    display: flex;
-    list-style: none;
-    gap: 30px;
-    flex-wrap: wrap;
-}
-
-.nav-links a {
-    color: white;
-    text-decoration: none;
-    font-size: 17px;
-    font-weight: bold;
-}
-
-.nav-links a:hover {
-    color: #ffd166;
-}
+/* ==========================================
+   MOBILE RESPONSIVE DESIGN
+========================================== */
 
 @media (max-width: 600px) {
+
+    nav,
     .navbar {
         flex-direction: column;
+        justify-content: center;
+        text-align: center;
     }
 
+    nav ul,
     .nav-links {
         justify-content: center;
         gap: 15px;
+    }
+
+    nav a,
+    .nav-links a {
+        font-size: 14px;
+    }
+
+    .hero {
+        padding: 70px 20px;
+    }
+
+    .hero h1 {
+        font-size: 30px;
+    }
+
+    .hero p {
+        font-size: 16px;
+    }
+
+    .container {
+        grid-template-columns: 1fr;
+    }
+
+    #places h2,
+    #about h2,
+    #contact h2 {
+        font-size: 25px;
+    }
+
+    .manali-hero h1,
+    .kerala-hero h1,
+    .jaipur-hero h1,
+    .ooty-hero h1,
+    .munnar-hero h1 {
+        font-size: 30px;
+    }
+
+    .place-image {
+        height: 200px;
     }
 }
