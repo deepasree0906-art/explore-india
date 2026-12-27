@@ -115,17 +115,14 @@
 
                 const response = await fetch(
     "https://explore-india-backend.onrender.com/api/hotel-booking",
-                    {
-                        method: "POST",
-
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-
-                        body: JSON.stringify(booking)
-                    }
-                );
-
+    {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(booking)
+    }
+);
                 const responseText = await response.text();
 
 console.log("HTTP Status:", response.status);
