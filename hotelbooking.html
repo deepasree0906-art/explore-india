@@ -3,8 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Hotel Booking | Explore India</title>
 
@@ -15,13 +14,11 @@
 
     <header>
         <nav class="navbar">
-
             <h2 class="logo">🌍 Explore India</h2>
 
             <a href="index.html" class="goa-back-link">
                 ← Back to Home
             </a>
-
         </nav>
     </header>
 
@@ -37,42 +34,31 @@
         <form id="hotelForm">
 
             <label for="hotelName">Your Name</label>
-            <input type="text"
-                   id="hotelName"
-                   required>
+            <input type="text" id="hotelName" required>
 
             <label for="hotelEmail">Email Address</label>
-            <input type="email"
-                   id="hotelEmail"
-                   required>
+            <input type="email" id="hotelEmail" required>
 
             <label for="hotelDestination">Destination</label>
 
             <select id="hotelDestination" required>
                 <option value="">Select Destination</option>
-                <option>Goa</option>
-                <option>Manali</option>
-                <option>Kerala</option>
-                <option>Jaipur</option>
-                <option>Ooty</option>
-                <option>Munnar</option>
+                <option value="Goa">Goa</option>
+                <option value="Manali">Manali</option>
+                <option value="Kerala">Kerala</option>
+                <option value="Jaipur">Jaipur</option>
+                <option value="Ooty">Ooty</option>
+                <option value="Munnar">Munnar</option>
             </select>
 
             <label for="checkin">Check-in Date</label>
-            <input type="date"
-                   id="checkin"
-                   required>
+            <input type="date" id="checkin" required>
 
             <label for="checkout">Check-out Date</label>
-            <input type="date"
-                   id="checkout"
-                   required>
+            <input type="date" id="checkout" required>
 
             <label for="guests">Number of Guests</label>
-            <input type="number"
-                   id="guests"
-                   min="1"
-                   required>
+            <input type="number" id="guests" min="1" max="30" required>
 
             <button type="submit">
                 Submit Booking Request
@@ -80,84 +66,94 @@
 
         </form>
 
-        <p id="hotelResponse"></p>
+        <p id="hotelResponse" role="status"></p>
 
     </section>
 
     <script>
 
-const API_URL = "http://localhost:3000";
+        // YOUR RENDER BACKEND URL
+        const API_URL = "https://explore-india-backend.onrender.com";
 
-const hotelForm = document.getElementById("hotelForm");
+        const hotelForm = document.getElementById("hotelForm");
+        const hotelResponse = document.getElementById("hotelResponse");
 
-const hotelResponse = document.getElementById("hotelResponse");
+        hotelForm.addEventListener("submit", async function(event) {
 
-hotelForm.addEventListener("submit", async function(event) {
+            event.preventDefault();
 
-    event.preventDefault();
+            const booking = {
 
-    const booking = {
+                name: document.getElementById("hotelName").value.trim(),
 
-        name: document.getElementById("hotelName").value.trim(),
+                email: document.getElementById("hotelEmail").value.trim(),
 
-        email: document.getElementById("hotelEmail").value.trim(),
+                destination: document.getElementById("hotelDestination").value,
 
-        destination: document.getElementById("hotelDestination").value,
+                checkin: document.getElementById("checkin").value,
 
-        checkin: document.getElementById("checkin").value,
+                checkout: document.getElementById("checkout").value,
 
-        checkout: document.getElementById("checkout").value,
+                guests: Number(document.getElementById("guests").value)
 
-        guests: Number(document.getElementById("guests").value)
+            };
 
-    };
+            if (booking.checkout <= booking.checkin) {
 
-    if (booking.checkout <= booking.checkin) {
+                hotelResponse.textContent =
+                    "Check-out must be after check-in.";
 
-        hotelResponse.textContent =
-            "Check-out must be after check-in.";
-
-        return;
-    }
-
-    hotelResponse.textContent = "Submitting request...";
-
-    try {
-
-        const response = await fetch(
-            API_URL + "/api/hotel-booking",
-            {
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify(booking)
+                return;
             }
-        );
 
-        const result = await response.json();
+            hotelResponse.textContent = "Submitting booking request...";
 
-        if (!response.ok || !result.success) {
-            throw new Error(result.message || "Request failed.");
-        }
+            const submitButton = hotelForm.querySelector("button");
+            submitButton.disabled = true;
 
-        hotelResponse.textContent = result.message;
+            try {
 
-        hotelForm.reset();
+                const response = await fetch(
+                    API_URL + "/api/hotel-booking",
+                    {
+                        method: "POST",
 
-    } catch (error) {
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
 
-        hotelResponse.textContent =
-            "Booking request was not saved. Please try again.";
+                        body: JSON.stringify(booking)
+                    }
+                );
 
-        console.error(error);
+                const result = await response.json();
 
-    }
+                if (!response.ok || !result.success) {
+                    throw new Error(
+                        result.message || "Unable to save booking."
+                    );
+                }
 
-});
+                hotelResponse.textContent = result.message;
 
-</script>
+                hotelForm.reset();
+
+            } catch (error) {
+
+                console.error("Hotel booking error:", error);
+
+                hotelResponse.textContent =
+                    "Booking request was not saved. " + error.message;
+
+            } finally {
+
+                submitButton.disabled = false;
+
+            }
+
+        });
+
+    </script>
+
 </body>
 </html>
