@@ -1,178 +1,64 @@
-// TypeScript Version: 3.0
-/// <reference types="node" />
-import type { URL } from 'url';
+type RemoveFromTuple<
+  Tuple extends readonly unknown[],
+  RemoveCount extends number,
+  Index extends 1[] = []
+> = Index["length"] extends RemoveCount
+  ? Tuple
+  : Tuple extends [infer First, ...infer Rest]
+  ? RemoveFromTuple<Rest, RemoveCount, [...Index, 1]>
+  : Tuple;
 
-export interface DotenvParseOutput {
-  [name: string]: string;
+type ConcatTuples<
+  Prefix extends readonly unknown[],
+  Suffix extends readonly unknown[]
+> = [...Prefix, ...Suffix];
+
+type ExtractFunctionParams<T> = T extends (this: infer TThis, ...args: infer P extends readonly unknown[]) => infer R
+  ? { thisArg: TThis; params: P; returnType: R }
+  : never;
+
+type BindFunction<
+  T extends (this: any, ...args: any[]) => any,
+  TThis,
+  TBoundArgs extends readonly unknown[],
+  ReceiverBound extends boolean
+> = ExtractFunctionParams<T> extends {
+  thisArg: infer OrigThis;
+  params: infer P extends readonly unknown[];
+  returnType: infer R;
 }
+  ? ReceiverBound extends true
+    ? (...args: RemoveFromTuple<P, Extract<TBoundArgs["length"], number>>) => R extends [OrigThis, ...infer Rest]
+      ? [TThis, ...Rest] // Replace `this` with `thisArg`
+      : R
+    : <U, RemainingArgs extends RemoveFromTuple<P, Extract<TBoundArgs["length"], number>>>(
+        thisArg: U,
+        ...args: RemainingArgs
+      ) => R extends [OrigThis, ...infer Rest]
+      ? [U, ...ConcatTuples<TBoundArgs, Rest>] // Preserve bound args in return type
+      : R
+  : never;
 
-export interface DotenvPopulateOutput {
-  [name: string]: string | undefined;
-}
+declare function callBind<
+  const T extends (this: any, ...args: any[]) => any,
+  Extracted extends ExtractFunctionParams<T>,
+  const TBoundArgs extends Partial<Extracted["params"]> & readonly unknown[],
+  const TThis extends Extracted["thisArg"]
+>(
+  args: [fn: T, thisArg: TThis, ...boundArgs: TBoundArgs]
+): BindFunction<T, TThis, TBoundArgs, true>;
 
-export interface DotenvParseOptions {
-  /**
-   * Default: `false`
-   *
-   * Use the faster character-scanner parser (from PR #1010).
-   *
-   * example: `require('dotenv').parse(src, { fast: true })`
-   */
-  fast?: boolean;
-}
+declare function callBind<
+  const T extends (this: any, ...args: any[]) => any,
+  Extracted extends ExtractFunctionParams<T>,
+  const TBoundArgs extends Partial<Extracted["params"]> & readonly unknown[]
+>(
+  args: [fn: T, ...boundArgs: TBoundArgs]
+): BindFunction<T, Extracted["thisArg"], TBoundArgs, false>;
 
-/**
- * Parses a string or buffer in the .env file format into an object.
- *
- * See https://dotenvx.com/docs
- *
- * @param src - contents to be parsed. example: `'DB_HOST=localhost'`
- * @param options - parse options. example: `{ fast: true }`
- * @returns an object with keys and values based on `src`. example: `{ DB_HOST : 'localhost' }`
- */
-export function parse<T extends DotenvParseOutput = DotenvParseOutput>(
-  src: string | Buffer,
-  options?: DotenvParseOptions
-): T;
+declare function callBind<const TArgs extends readonly unknown[]>(
+  args: [fn: Exclude<TArgs[0], Function>, ...rest: TArgs]
+): never;
 
-export interface DotenvConfigOptions {
-  /**
-   * Default: `path.resolve(process.cwd(), '.env')`
-   *
-   * Specify a custom path if your file containing environment variables is located elsewhere.
-   * Can also be an array of strings, specifying multiple paths.
-   *
-   * example: `require('dotenv').config({ path: '/custom/path/to/.env' })`
-   * example: `require('dotenv').config({ path: ['/path/to/first.env', '/path/to/second.env'] })`
-   */
-  path?: string | string[] | URL;
-
-  /**
-   * Default: `utf8`
-   *
-   * Specify the encoding of your file containing environment variables.
-   *
-   * example: `require('dotenv').config({ encoding: 'latin1' })`
-   */
-  encoding?: string;
-
-  /**
-   * Default: `false`
-   *
-   * Suppress all output (except errors).
-   *
-   * example: `require('dotenv').config({ quiet: true })`
-   */
-  quiet?: boolean;
-
-  /**
-   * Default: `false`
-   *
-   * Turn on logging to help debug why certain keys or values are not being set as you expect.
-   *
-   * example: `require('dotenv').config({ debug: process.env.DEBUG })`
-   */
-  debug?: boolean;
-
-  /**
-   * Default: `false`
-   *
-   * Override any environment variables that have already been set on your machine with values from your .env file.
-   *
-   * example: `require('dotenv').config({ override: true })`
-   */
-  override?: boolean;
-
-  /**
-   * Default: `false`
-   *
-   * Use the faster character-scanner parser.
-   *
-   * example: `require('dotenv').config({ fast: true })`
-   */
-  fast?: boolean;
-
-  /**
-   * Default: `process.env`
-   *
-   * Specify an object to write your secrets to. Defaults to process.env environment variables.
-   *
-   * example: `const processEnv = {}; require('dotenv').config({ processEnv: processEnv })`
-   */
-  processEnv?: DotenvPopulateInput;
-
-}
-
-export interface DotenvConfigOutput {
-  error?: DotenvError;
-  parsed?: DotenvParseOutput;
-}
-
-type DotenvError = Error & {
-  // `config()` also returns whatever `fs` threw for a path it could not read,
-  // most often `ENOENT`, so OBJECT_REQUIRED is not the only possible code.
-  code: 'OBJECT_REQUIRED' | (string & {});
-}
-
-export interface DotenvPopulateOptions {
-  /**
-   * Default: `false`
-   *
-   * Turn on logging to help debug why certain keys or values are not being set as you expect.
-   *
-   * example: `require('dotenv').populate(processEnv, parsed, { debug: true })`
-   */
-  debug?: boolean;
-
-  /**
-   * Default: `false`
-   *
-   * Override any environment variables that have already been set on your machine with values from your .env file.
-   *
-   * example: `require('dotenv').populate(processEnv, parsed, { override: true })`
-   */
-  override?: boolean;
-}
-
-export interface DotenvPopulateInput {
-  [name: string]: string | undefined;
-}
-
-/**
- * Loads `.env` file contents into process.env by default.
- *
- * See https://dotenvx.com/docs
- *
- * @param options - additional options. example: `{ path: './custom/path', encoding: 'latin1', quiet: false, debug: true, override: false }`
- * @returns an object with a `parsed` key if successful or `error` key if an error occurred. example: { parsed: { KEY: 'value' } }
- *
- */
-export function config(options?: DotenvConfigOptions): DotenvConfigOutput;
-
-/**
- * Loads `.env` file contents into process.env.
- *
- * See https://dotenvx.com/docs
- *
- * @param options - additional options. example: `{ path: './custom/path', encoding: 'latin1', quiet: false, debug: true, override: false }`
- * @returns an object with a `parsed` key if successful or `error` key if an error occurred. example: { parsed: { KEY: 'value' } }
- *
- */
-export function configDotenv(options?: DotenvConfigOptions): DotenvConfigOutput;
-
-/**
- * Loads `source` json contents into `target` like process.env.
- *
- * See https://dotenvx.com/docs
- *
- * @param processEnv - the target JSON object. in most cases use process.env but you can also pass your own JSON object
- * @param parsed - the source JSON object
- * @param options - additional options. example: `{ debug: true, override: false }`
- * @returns an object with the keys and values that were actually set
- *
- */
-export function populate(
-  processEnv: DotenvPopulateInput,
-  parsed: DotenvPopulateInput,
-  options?: DotenvPopulateOptions
-): DotenvPopulateOutput;
+// export as namespace callBind;
+export = callBind;
