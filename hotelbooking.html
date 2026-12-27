@@ -126,7 +126,28 @@
                     }
                 );
 
-                const result = await response.json();
+                const responseText = await response.text();
+
+console.log("HTTP Status:", response.status);
+console.log("Response:", responseText);
+
+let result;
+
+try {
+    result = JSON.parse(responseText);
+} catch (error) {
+    throw new Error(
+        "Server returned HTML instead of JSON. Check the API URL. HTTP Status: " +
+        response.status
+    );
+}
+
+if (!response.ok || !result.success) {
+    throw new Error(result.message || "Booking failed.");
+}
+
+hotelResponse.textContent = result.message;
+hotelForm.reset();
 
                 if (!response.ok || !result.success) {
                     throw new Error(
