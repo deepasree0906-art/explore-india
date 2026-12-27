@@ -1,142 +1,75 @@
+const API_URL = "https://explore-india-backend.onrender.com";
+
+// SEARCH FUNCTIONALITY
 const searchInput = document.getElementById("search");
-
 const cards = document.querySelectorAll(".card");
-
 const noResults = document.getElementById("no-results");
 
-searchInput.addEventListener("input", function () {
+if (searchInput) {
+    searchInput.addEventListener("input", function () {
+        const searchText = searchInput.value.toLowerCase().trim();
+        let visibleCount = 0;
 
-    const searchText = searchInput.value.toLowerCase().trim();
+        cards.forEach(function (card) {
+            const heading = card.querySelector("h3");
+            const placeName = heading
+                ? heading.textContent.toLowerCase()
+                : "";
 
-    let visibleCount = 0;
+            if (placeName.includes(searchText)) {
+                card.style.display = "";
+                visibleCount++;
+            } else {
+                card.style.display = "none";
+            }
+        });
 
-    cards.forEach(function (card) {
-
-        const placeName = card.querySelector("h3")
-            .textContent.toLowerCase();
-
-        if (placeName.includes(searchText)) {
-
-            card.style.display = "";
-            visibleCount++;
-
-        } else {
-
-            card.style.display = "none";
-
+        if (noResults) {
+            noResults.hidden = visibleCount !== 0;
         }
-
     });
+}
 
-    noResults.hidden = visibleCount !== 0;
-
-});
-document.getElementById("contactForm")
-.addEventListener("submit", async function(event) {
-
-    event.preventDefault();
-
-    const data = {
-        name: document.getElementById("name").value,
-        email: document.getElementById("email").value,
-        message: document.getElementById("message").value
-    };
-
-    const response = await fetch(
-        "http://localhost:3000/contact",
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(data)
-        }
-    );
-
-    const result = await response.json();
-
-    document.getElementById("response").innerText =
-        result.message;
-
-});
+// CONTACT FORM
 document.addEventListener("DOMContentLoaded", function () {
-
     const contactForm = document.getElementById("contactForm");
 
-    if (contactForm) {
+    if (!contactForm) return;
 
-        contactForm.addEventListener("submit", async function (event) {
+    contactForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
 
-            event.preventDefault();
+        const responseElement = document.getElementById("response");
 
-            const name = document.getElementById("name").value;
-            const email = document.getElementById("email").value;
-            const message = document.getElementById("message").value;
+        const data = {
+            name: document.getElementById("name").value.trim(),
+            email: document.getElementById("email").value.trim(),
+            message: document.getElementById("message").value.trim()
+        };
 
-            try {
-                const response = await fetch("http://localhost:3000/contact", {
-                    method: "POST",
+        try {
+            const response = await fetch(`${API_URL}/contact`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(data)
+            });
 
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
+            const result = await response.json();
 
-                    body: JSON.stringify({
-                        name: name,
-                        email: email,
-                        message: message
-                    })
-                });
-
-                const result = await response.json();
-
-                document.getElementById("response").innerText =
-                    result.message;
-
-                contactForm.reset();
-
-            } catch (error) {
-                document.getElementById("response").innerText =
-                    "Unable to connect to the backend!";
-                console.log(error);
+            if (!response.ok) {
+                throw new Error(result.message || "Contact request failed.");
             }
 
-        });
-    }
+            responseElement.textContent = result.message;
+            contactForm.reset();
 
-});
-const contactForm = document.getElementById("contactForm");
+        } catch (error) {
+            responseElement.textContent =
+                "Unable to send message. Please try again.";
 
-contactForm.addEventListener("submit", async function(event) {
-
-    event.preventDefault();
-
-    const name = document.getElementById("name").value;
-    const email = document.getElementById("email").value;
-    const message = document.getElementById("message").value;
-
-    try {
-        const response = await fetch("http://localhost:3000/contact", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                name: name,
-                email: email,
-                message: message
-            })
-        });
-
-        const data = await response.json();
-
-        document.getElementById("response").textContent = data.message;
-
-        contactForm.reset();
-
-    } catch (error) {
-        document.getElementById("response").textContent =
-            "Unable to send message. Please try again.";
-    }
-
+            console.error("Contact error:", error);
+        }
+    });
 });
