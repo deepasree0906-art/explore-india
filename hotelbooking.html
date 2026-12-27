@@ -85,27 +85,79 @@
     </section>
 
     <script>
-        const hotelForm = document.getElementById("hotelForm");
-        const hotelResponse = document.getElementById("hotelResponse");
 
-        hotelForm.addEventListener("submit", function(event) {
-            event.preventDefault();
+const API_URL = "http://localhost:3000";
 
-            const checkin = document.getElementById("checkin").value;
-            const checkout = document.getElementById("checkout").value;
+const hotelForm = document.getElementById("hotelForm");
 
-            if (checkout <= checkin) {
-                hotelResponse.textContent =
-                    "Check-out must be after check-in.";
-                return;
+const hotelResponse = document.getElementById("hotelResponse");
+
+hotelForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const booking = {
+
+        name: document.getElementById("hotelName").value.trim(),
+
+        email: document.getElementById("hotelEmail").value.trim(),
+
+        destination: document.getElementById("hotelDestination").value,
+
+        checkin: document.getElementById("checkin").value,
+
+        checkout: document.getElementById("checkout").value,
+
+        guests: Number(document.getElementById("guests").value)
+
+    };
+
+    if (booking.checkout <= booking.checkin) {
+
+        hotelResponse.textContent =
+            "Check-out must be after check-in.";
+
+        return;
+    }
+
+    hotelResponse.textContent = "Submitting request...";
+
+    try {
+
+        const response = await fetch(
+            API_URL + "/api/hotel-booking",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(booking)
             }
+        );
 
-            hotelResponse.textContent =
-                "Demo request recorded on this page. No hotel has been booked.";
+        const result = await response.json();
 
-            hotelForm.reset();
-        });
-    </script>
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Request failed.");
+        }
 
+        hotelResponse.textContent = result.message;
+
+        hotelForm.reset();
+
+    } catch (error) {
+
+        hotelResponse.textContent =
+            "Booking request was not saved. Please try again.";
+
+        console.error(error);
+
+    }
+
+});
+
+</script>
 </body>
 </html>

@@ -79,19 +79,71 @@
 
     </section>
 
-    <script>
-        const guideForm = document.getElementById("guideForm");
-        const guideResponse = document.getElementById("guideResponse");
+   <script>
 
-        guideForm.addEventListener("submit", function(event) {
-            event.preventDefault();
+const API_URL = "http://localhost:3000";
 
-            guideResponse.textContent =
-                "Demo request recorded on this page. No guide has been booked.";
+const guideForm = document.getElementById("guideForm");
 
-            guideForm.reset();
-        });
-    </script>
+const guideResponse = document.getElementById("guideResponse");
+
+guideForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const booking = {
+
+        name: document.getElementById("guideName").value.trim(),
+
+        email: document.getElementById("guideEmail").value.trim(),
+
+        destination: document.getElementById("guideDestination").value,
+
+        travel_date: document.getElementById("guideDate").value,
+
+        travellers: Number(document.getElementById("guidePeople").value)
+
+    };
+
+    guideResponse.textContent = "Submitting request...";
+
+    try {
+
+        const response = await fetch(
+            API_URL + "/api/guide-booking",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(booking)
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Request failed.");
+        }
+
+        guideResponse.textContent = result.message;
+
+        guideForm.reset();
+
+    } catch (error) {
+
+        guideResponse.textContent =
+            "Guide request was not saved. Please try again.";
+
+        console.error(error);
+
+    }
+
+});
+
+</script>
 
 </body>
 </html>

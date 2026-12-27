@@ -7,84 +7,316 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Admin Dashboard | Explore India</title>
+    <title>Admin Login | Explore India</title>
 
     <link rel="stylesheet" href="style.css">
 
     <style>
-
         .admin-container {
-            max-width: 900px;
-            margin: 50px auto;
-            padding: 25px;
+            max-width: 450px;
+            margin: 60px auto;
+            padding: 30px;
             background: white;
             border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
         }
 
         .admin-container h2 {
-            color: #006d77;
             text-align: center;
+            color: #006d77;
             margin-bottom: 25px;
         }
 
-        .admin-info {
-            background: #e0f2f1;
-            padding: 20px;
+        .admin-container form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .admin-container label {
+            font-weight: bold;
+        }
+
+        .admin-container input {
+            padding: 12px;
+            border: 1px solid #ccc;
             border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .admin-container input:focus {
+            outline: 2px solid #008080;
+        }
+
+        .admin-container button {
+            padding: 12px;
+            background: #008080;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .admin-container button:hover {
+            background: #006666;
+        }
+
+        #loginMessage {
+            margin-top: 15px;
             text-align: center;
+            font-weight: bold;
         }
-
-        .admin-info p {
-            margin-top: 10px;
-        }
-
     </style>
-
 </head>
 
 <body>
 
-    <header>
+    <!-- Navigation Bar -->
 
+    <header>
         <nav class="navbar">
 
-            <h2 class="logo">
-                🌍 Explore India
-            </h2>
+            <h2 class="logo">🌍 Explore India</h2>
 
             <a href="index.html">
                 ← Back to Home
             </a>
 
         </nav>
-
     </header>
 
 
+    <!-- Admin Login Form -->
+
     <section class="admin-container">
 
-        <h2>🔐 Explore India Admin Dashboard</h2>
+        <h2>🔐 Admin Login</h2>
 
-        <div class="admin-info">
+        <form id="adminLoginForm">
 
-            <h3>Admin Management</h3>
+            <label for="adminEmail">
+                Admin Email
+            </label>
 
-            <p>
-                This page will allow authorized
-                administrators to manage hotel
-                and tourist guide booking requests.
-            </p>
+            <input
+                type="email"
+                id="adminEmail"
+                placeholder="Enter admin email"
+                autocomplete="username"
+                required
+            >
 
-            <p>
-                Secure administrator login
-                and booking management
-                will be added next.
-            </p>
+            <label for="adminPassword">
+                Password
+            </label>
 
-        </div>
+            <input
+                type="password"
+                id="adminPassword"
+                placeholder="Enter password"
+                autocomplete="current-password"
+                required
+            >
+
+            <button type="submit">
+                Login
+            </button>
+
+        </form>
+
+        <p id="loginMessage" role="status"></p>
 
     </section>
+
+
+    <!-- Supabase JavaScript Library -->
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+
+    <!-- Admin Authentication Script -->
+
+    <script>
+
+        // Supabase Project URL
+
+        const SUPABASE_URL =
+            "https://ebuwyjsawcsaqgovgyhd.supabase.co";
+
+
+        // Supabase Publishable Key
+
+        const SUPABASE_PUBLISHABLE_KEY =
+            "sb_publishable_alYnizpcPKIuRoZ1srjsLg_UxsGa-VP";
+
+
+        // Local Backend URL
+
+        const API_URL = "http://localhost:3000";
+
+
+        // Create Supabase Client
+
+        const supabaseClient = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_PUBLISHABLE_KEY
+        );
+
+
+        // Get HTML Elements
+
+        const loginForm =
+            document.getElementById("adminLoginForm");
+
+        const loginMessage =
+            document.getElementById("loginMessage");
+
+
+        // Admin Login
+
+        loginForm.addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const email =
+                document.getElementById("adminEmail").value.trim();
+
+            const password =
+                document.getElementById("adminPassword").value;
+
+            loginMessage.textContent = "Checking login...";
+
+            try {
+
+                // STEP 1: Verify Email and Password
+
+                const { data, error } =
+                    await supabaseClient.auth.signInWithPassword({
+                        email,
+                        password
+                    });
+
+
+                if (error) {
+
+                    loginMessage.textContent =
+                        "Login failed: " + error.message;
+
+                    return;
+                }
+
+
+                if (!data.session) {
+
+                    loginMessage.textContent =
+                        "Login session was not created.";
+
+                    return;
+                }
+
+
+                loginMessage.textContent =
+                    "Login successful! Verifying administrator...";
+
+
+                // STEP 2: Verify Admin Through Backend
+
+                let response;
+
+                try {
+
+                    response = await fetch(
+                        API_URL + "/api/admin/hotel-bookings",
+                        {
+                            method: "GET",
+
+                            headers: {
+                                "Authorization":
+                                    "Bearer " +
+                                    data.session.access_token
+                            }
+                        }
+                    );
+
+                } catch (networkError) {
+
+                    console.error(
+                        "Backend connection error:",
+                        networkError
+                    );
+
+                    loginMessage.textContent =
+                        "Cannot connect to backend. Check that Node.js is running.";
+
+                    return;
+                }
+
+
+                // STEP 3: Check Authentication Status
+
+                if (response.status === 401) {
+
+                    loginMessage.textContent =
+                        "Your login token was not accepted.";
+
+                    return;
+                }
+
+
+                // STEP 4: Check Admin Permission
+
+                if (response.status === 403) {
+
+                    loginMessage.textContent =
+                        "Access denied. Administrator only.";
+
+                    await supabaseClient.auth.signOut();
+
+                    return;
+                }
+
+
+                // STEP 5: Handle Other Errors
+
+                if (!response.ok) {
+
+                    loginMessage.textContent =
+                        "Backend error. Status: " +
+                        response.status;
+
+                    return;
+                }
+
+
+                // STEP 6: Admin Verified
+
+loginMessage.textContent =
+    "✅ Admin access verified successfully!";
+
+sessionStorage.setItem(
+    "adminAccessToken",
+    data.session.access_token
+);
+
+setTimeout(() => {
+    window.location.href = "admin-dashboard.html";
+}, 1000);
+
+
+            } catch (error) {
+
+                console.error("Admin login error:", error);
+
+                loginMessage.textContent =
+                    "An unexpected error occurred. Check the browser console.";
+
+            }
+
+        });
+
+    </script>
 
 </body>
 </html>

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Explore India</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7f8;
+            margin: 0;
+        }
+
+        .dashboard {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .dashboard h1 {
+            color: #006d77;
+        }
+
+        .booking-section {
+            background: white;
+            padding: 20px;
+            margin: 25px 0;
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #006d77;
+            color: white;
+        }
+
+        button {
+            background: #008080;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        #logout {
+            background: #c0392b;
+        }
+
+        #message {
+            font-weight: bold;
+            color: #006d77;
+        }
+
+        .error {
+            color: #c0392b !important;
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="navbar">
+    <h2 class="logo">🌍 Explore India - Admin</h2>
+    <button id="logout">Logout</button>
+</header>
+
+<main class="dashboard">
+
+    <h1>Admin Dashboard</h1>
+    <p>Welcome, Website Owner!</p>
+
+    <p id="message">Verifying administrator access...</p>
+
+    <section class="booking-section">
+        <h2>🏨 Hotel Bookings</h2>
+        <div id="hotelData">Loading hotel bookings...</div>
+    </section>
+
+    <section class="booking-section">
+        <h2>🧑‍💼 Tourist Guide Bookings</h2>
+        <div id="guideData">Loading guide bookings...</div>
+    </section>
+
+</main>
+
+<script>
+const API_URL = "http://localhost:3000";
+
+const token = sessionStorage.getItem("adminAccessToken");
+
+const message = document.getElementById("message");
+const hotelData = document.getElementById("hotelData");
+const guideData = document.getElementById("guideData");
+
+
+function showTable(container, rows, columns) {
+
+    container.replaceChildren();
+
+    if (!rows.length) {
+        container.textContent = "No bookings found.";
+        return;
+    }
+
+    const table = document.createElement("table");
+
+    const header = document.createElement("tr");
+
+    columns.forEach(column => {
+
+        const th = document.createElement("th");
+        th.textContent = column.label;
+
+        header.appendChild(th);
+    });
+
+    table.appendChild(header);
+
+    rows.forEach(row => {
+
+        const tr = document.createElement("tr");
+
+        columns.forEach(column => {
+
+            const td = document.createElement("td");
+
+            td.textContent = row[column.key] ?? "";
+
+            tr.appendChild(td);
+        });
+
+        table.appendChild(tr);
+    });
+
+    container.appendChild(table);
+}
+
+
+// Read booking data from different response formats
+function getBookingRows(result) {
+
+    if (Array.isArray(result)) {
+        return result;
+    }
+
+    if (result && Array.isArray(result.data)) {
+        return result.data;
+    }
+
+    if (result && Array.isArray(result.bookings)) {
+        return result.bookings;
+    }
+
+    throw new Error("Unexpected booking data format. Please check server.js.");
+}
+
+
+// Fetch API response safely
+async function getResponseData(response) {
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+
+        const errorMessage =
+            result.message ||
+            result.error ||
+            "Server error: " + response.status;
+
+        throw new Error(errorMessage);
+    }
+
+    return result;
+}
+
+
+async function loadBookings() {
+
+    if (!token) {
+
+        message.textContent =
+            "Login required. Please login through admin.html.";
+
+        message.classList.add("error");
+
+        hotelData.textContent = "";
+        guideData.textContent = "";
+
+        return;
+    }
+
+    try {
+
+        message.textContent = "Checking owner access...";
+
+        const headers = {
+            "Authorization": "Bearer " + token
+        };
+
+        const [hotelResponse, guideResponse] = await Promise.all([
+
+            fetch(API_URL + "/api/admin/hotel-bookings", {
+                method: "GET",
+                headers: headers
+            }),
+
+            fetch(API_URL + "/api/admin/guide-bookings", {
+                method: "GET",
+                headers: headers
+            })
+
+        ]);
+
+        const [hotelResult, guideResult] = await Promise.all([
+
+            getResponseData(hotelResponse),
+            getResponseData(guideResponse)
+
+        ]);
+
+        const hotels = getBookingRows(hotelResult);
+        const guides = getBookingRows(guideResult);
+
+
+        showTable(hotelData, hotels, [
+
+            { key: "name", label: "Customer Name" },
+            { key: "email", label: "Email" },
+            { key: "destination", label: "Destination" },
+            { key: "checkin", label: "Check-in" },
+            { key: "checkout", label: "Check-out" },
+            { key: "guests", label: "Guests" }
+
+        ]);
+
+
+        showTable(guideData, guides, [
+
+            { key: "name", label: "Customer Name" },
+            { key: "email", label: "Email" },
+            { key: "destination", label: "Destination" },
+            { key: "travel_date", label: "Travel Date" },
+            { key: "travellers", label: "Travellers" }
+
+        ]);
+
+
+        message.textContent =
+            "✅ Owner access verified successfully!";
+
+        message.classList.remove("error");
+
+    }
+
+    catch (error) {
+
+        console.error("Dashboard Error:", error);
+
+        message.textContent = "Error: " + error.message;
+
+        message.classList.add("error");
+
+        hotelData.textContent =
+            "Unable to load hotel bookings.";
+
+        guideData.textContent =
+            "Unable to load tourist guide bookings.";
+
+        // Do not delete the token or redirect automatically.
+        // Keep the error visible for troubleshooting.
+
+    }
+
+}
+
+
+// Logout button
+document.getElementById("logout").addEventListener("click", () => {
+
+    sessionStorage.removeItem("adminAccessToken");
+
+    window.location.replace("admin.html");
+
+});
+
+
+loadBookings();
+
+</script>
+
+</body>
+</html>
