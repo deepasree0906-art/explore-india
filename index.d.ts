@@ -1,9 +1,14 @@
-import GoTrueAdminApi from './GoTrueAdminApi';
-import GoTrueClient from './GoTrueClient';
-import AuthAdminApi from './AuthAdminApi';
-import AuthClient from './AuthClient';
-export { GoTrueAdminApi, GoTrueClient, AuthAdminApi, AuthClient };
-export * from './lib/types';
-export * from './lib/errors';
-export { navigatorLock, NavigatorLockAcquireTimeoutError, internals as lockInternals, processLock, } from './lib/locks';
-//# sourceMappingURL=index.d.ts.map
+import getSideChannelList from 'side-channel-list';
+import getSideChannelMap from 'side-channel-map';
+import getSideChannelWeakMap from 'side-channel-weakmap';
+
+declare namespace getSideChannel {
+	type Channel<K, V> =
+		| getSideChannelList.Channel<K, V>
+		| ReturnType<Exclude<typeof getSideChannelMap<K, V>, false>>
+		| ReturnType<Exclude<typeof getSideChannelWeakMap<K, V>, false>>;
+}
+
+declare function getSideChannel<K, V>(): getSideChannel.Channel<K, V>;
+
+export = getSideChannel;
