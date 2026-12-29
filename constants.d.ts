@@ -1,37 +1,50 @@
-export const globalSelf: (Window & typeof globalThis) | null;
-export const phxWindow: (Window & typeof globalThis) | null;
-export const global: typeof globalThis;
-export const DEFAULT_VSN: "2.0.0";
-export const DEFAULT_TIMEOUT: 10000;
-export const WS_CLOSE_NORMAL: 1000;
-export const MAX_LONGPOLL_BATCH_SIZE: 100;
-export namespace SOCKET_STATES {
-    let connecting: 0;
-    let open: 1;
-    let closing: 2;
-    let closed: 3;
-}
-export namespace CHANNEL_STATES {
-    let closed_1: "closed";
-    export { closed_1 as closed };
-    export let errored: "errored";
-    export let joined: "joined";
-    export let joining: "joining";
-    export let leaving: "leaving";
-}
-export namespace CHANNEL_EVENTS {
-    let close: "phx_close";
-    let error: "phx_error";
-    let join: "phx_join";
-    let reply: "phx_reply";
-    let leave: "phx_leave";
-}
-export namespace TRANSPORTS {
-    let longpoll: "longpoll";
-    let websocket: "websocket";
-}
-export namespace XHR_STATES {
-    let complete: 4;
-}
-export const AUTH_TOKEN_PREFIX: "base64url.bearer.phx.";
+import type { SocketState, ChannelState, ChannelEvent as PhoenixChannelEvent, Transport, Vsn } from '../phoenix/types';
+export type { SocketState, ChannelState, Transport };
+export declare const DEFAULT_VERSION = "realtime-js/2.121.0";
+export declare const VSN_1_0_0: Vsn;
+export declare const VSN_2_0_0: Vsn;
+export declare const DEFAULT_VSN: Vsn;
+export declare const VERSION = "2.121.0";
+export declare const DEFAULT_TIMEOUT = 10000;
+/** Mirrors the Realtime server's own default for `postgres_changes_options.timeout`. */
+export declare const DEFAULT_POSTGRES_CHANGES_WAIT_TIMEOUT = 15000;
+/**
+ * Headroom added to the join timeout when waiting on postgres_changes, covering the
+ * CHANNEL_ERROR_BACKOFF_MS sleep (5s by default) the server takes before rejecting a join.
+ */
+export declare const POSTGRES_CHANGES_WAIT_ERROR_GRACE = 10000;
+export declare const WS_CLOSE_NORMAL = 1000;
+export declare const MAX_PUSH_BUFFER_SIZE = 100;
+export declare const SOCKET_STATES: {
+    readonly connecting: 0;
+    readonly open: 1;
+    readonly closing: 2;
+    readonly closed: 3;
+};
+export declare const CHANNEL_STATES: {
+    readonly closed: "closed";
+    readonly errored: "errored";
+    readonly joined: "joined";
+    readonly joining: "joining";
+    readonly leaving: "leaving";
+};
+export type ChannelEvent = PhoenixChannelEvent | 'access_token';
+export declare const CHANNEL_EVENTS: {
+    readonly close: "phx_close";
+    readonly error: "phx_error";
+    readonly join: "phx_join";
+    readonly reply: "phx_reply";
+    readonly leave: "phx_leave";
+    readonly access_token: "access_token";
+};
+export declare const TRANSPORTS: {
+    readonly websocket: "websocket";
+};
+export type ConnectionState = 'connecting' | 'open' | 'closing' | 'closed' | (string & {});
+export declare const CONNECTION_STATE: {
+    readonly connecting: "connecting";
+    readonly open: "open";
+    readonly closing: "closing";
+    readonly closed: "closed";
+};
 //# sourceMappingURL=constants.d.ts.map

@@ -8,78 +8,74 @@
     </picture>
   </a>
 
-  <h1 align="center">Supabase Functions JS SDK</h1>
+  <h1 align="center">Supabase PostgREST JS SDK</h1>
 
-  <h3 align="center">JavaScript SDK to interact with Supabase Edge Functions.</h3>
+  <h3 align="center">Isomorphic JavaScript SDK for <a href="https://postgrest.org">PostgREST</a> with an ORM-like interface.</h3>
 
   <p align="center">
-    <a href="https://supabase.com/docs/guides/functions">Guides</a>
+    <a href="https://supabase.com/docs/guides/database">Guides</a>
     ·
-    <a href="https://supabase.com/docs/reference/javascript/functions-invoke">Reference Docs</a>
+    <a href="https://supabase.com/docs/reference/javascript/select">Reference Docs</a>
     ·
-    <a href="https://supabase.github.io/supabase-js/functions-js/v2/spec.json">TypeDoc</a>
+    <a href="https://supabase.github.io/supabase-js/postgrest-js/v2/spec.json">TypeDoc</a>
   </p>
 </p>
 
 <div align="center">
 
 [![Build](https://github.com/supabase/supabase-js/workflows/CI/badge.svg)](https://github.com/supabase/supabase-js/actions?query=branch%3Amaster)
-[![Package](https://img.shields.io/npm/v/@supabase/functions-js)](https://www.npmjs.com/package/@supabase/functions-js)
+[![Package](https://img.shields.io/npm/v/@supabase/postgrest-js)](https://www.npmjs.com/package/@supabase/postgrest-js)
 [![License: MIT](https://img.shields.io/npm/l/@supabase/supabase-js)](#license)
-[![pkg.pr.new](https://pkg.pr.new/badge/supabase/functions-js)](https://pkg.pr.new/~/supabase/functions-js)
+[![pkg.pr.new](https://pkg.pr.new/badge/supabase/postgrest-js)](https://pkg.pr.new/~/supabase/postgrest-js)
 
 </div>
 
-## Requirements
+### Quick start
 
-- **Node.js 22 or later** (Node.js 20 support dropped in v2.110.0)
-- For browser support, all modern browsers are supported
+Install
 
-> ⚠️ **Node.js 18 Deprecation Notice**
->
-> Node.js 18 reached end-of-life on April 30, 2025. As announced in [our deprecation notice](https://github.com/orgs/supabase/discussions/37217), support for Node.js 18 was dropped on October 31, 2025.
+```bash
+npm install @supabase/postgrest-js
+```
 
-> ⚠️ **Node.js 20 Deprecation Notice**
->
-> Node.js 20 reached end-of-life on April 30, 2026. As announced in [our deprecation notice](https://github.com/orgs/supabase/discussions/45715), support for Node.js 20 was dropped in v2.110.0.
+Usage
+
+```js
+import { PostgrestClient } from '@supabase/postgrest-js'
+
+const REST_URL = 'http://localhost:3000'
+const postgrest = new PostgrestClient(REST_URL)
+```
+
+- [select()](https://supabase.com/docs/reference/javascript/select)
+- [insert()](https://supabase.com/docs/reference/javascript/insert)
+- [update()](https://supabase.com/docs/reference/javascript/update)
+- [delete()](https://supabase.com/docs/reference/javascript/delete)
+
+#### Custom `fetch` implementation
+
+`postgrest-js` uses the runtime's global `fetch` to make HTTP requests, but an alternative `fetch` implementation can be provided as an option. This is useful in environments where the global `fetch` is unavailable or where you want to customize request behavior:
+
+```js
+import { PostgrestClient } from '@supabase/postgrest-js'
+
+const REST_URL = 'http://localhost:3000'
+const postgrest = new PostgrestClient(REST_URL, {
+  fetch: (...args) => fetch(...args),
+})
+```
 
 ## Supabase Service Compatibility
 
-`@supabase/functions-js` only guarantees compatibility with the
-[latest Supabase Edge Runtime release](https://github.com/supabase/edge-runtime/releases).
-Older Supabase Edge Runtime releases are supported on a best-effort basis, but
-compatibility is not guaranteed.
+`@supabase/postgrest-js` is compatible with the
+[latest PostgREST release](https://github.com/PostgREST/postgrest/releases) and
+with older releases back to **PostgREST v12**, the lowest supported version.
 
-If you self-host the Supabase Edge Runtime, we recommend upgrading to the latest
-release when upgrading this SDK.
+Releases older than v12 are not supported.
 
-## Quick Start
-
-### Installation
-
-```bash
-npm install @supabase/functions-js
-```
-
-### Usage
-
-```js
-import { FunctionsClient } from '@supabase/functions-js'
-
-const functionsUrl = 'https://<project_ref>.supabase.co/functions/v1'
-const publishableKey = '<publishable_key>'
-
-const functions = new FunctionsClient(functionsUrl, {
-  headers: {
-    Authorization: `Bearer ${publishableKey}`,
-  },
-})
-
-// Invoke a function
-const { data, error } = await functions.invoke('hello-world', {
-  body: { name: 'Functions' },
-})
-```
+Some features need a newer PostgREST version than v12, for example
+`maxAffected()` needs PostgREST v13. Those requirements are noted in the API
+reference for the feature.
 
 ## Development
 
@@ -88,61 +84,142 @@ This package is part of the [Supabase JavaScript monorepo](https://github.com/su
 ### Building
 
 ```bash
-# Complete build (from monorepo root)
-pnpm nx build functions-js
+# Build (from monorepo root)
+pnpm nx build postgrest-js
 
 # Build with watch mode for development
-pnpm nx build functions-js --watch
+pnpm nx build:watch postgrest-js
 
-# Individual build targets
-pnpm nx build:main functions-js    # CommonJS build (dist/main/)
-pnpm nx build:module functions-js  # ES Modules build (dist/module/)
+# TypeScript type checking
+pnpm nx type-check postgrest-js
 
-# Other useful commands
-pnpm nx clean functions-js         # Clean build artifacts
-pnpm nx typecheck functions-js     # TypeScript type checking
-pnpm nx docs functions-js          # Generate documentation
+# Generate documentation
+pnpm nx docs postgrest-js
 ```
-
-#### Build Outputs
-
-- **CommonJS (`dist/main/`)** - For Node.js environments
-- **ES Modules (`dist/module/`)** - For modern bundlers (Webpack, Vite, Rollup)
-- **TypeScript definitions (`dist/module/index.d.ts`)** - Type definitions for TypeScript projects
 
 ### Testing
 
-**Docker Required** for relay tests. The functions-js tests use testcontainers to spin up a Deno relay server for testing Edge Function invocations.
+**Supabase CLI Required!** The `postgrest-js` tests use the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) to run a local PostgreSQL database and PostgREST server.
+
+#### Quick Start
 
 ```bash
 # Run all tests (from monorepo root)
-pnpm nx test functions-js
-
-# Run tests with coverage report
-pnpm nx test functions-js --coverage
-
-# Run tests in watch mode during development
-pnpm nx test functions-js --watch
-
-# CI test command (runs with coverage)
-pnpm nx test:ci functions-js
+pnpm nx test:ci:postgrest postgrest-js
 ```
 
-#### Test Requirements
+This single command automatically:
 
-- **Node.js 22+** - Required for testcontainers
-- **Docker** - Must be installed and running for relay tests
-- No Supabase instance needed - Tests use mocked services and testcontainers
+1. Stops any existing Supabase CLI containers
+2. Starts PostgreSQL database and PostgREST server via Supabase CLI
+3. Resets and seeds the database
+4. Runs all Jest unit tests with coverage
+5. Cleans up containers
 
-#### What Gets Tested
+#### Individual Test Commands
 
-- **Function invocation** - Testing the `invoke()` method with various options
-- **Relay functionality** - Using a containerized Deno relay to test real Edge Function scenarios
-- **Error handling** - Ensuring proper error responses and retries
-- **Request/response models** - Validating headers, body, and response formats
+```bash
+# Run Jest tests with coverage (requires infrastructure running)
+pnpm nx test:run postgrest-js
+
+# Run type tests with tstyche
+pnpm nx test:types postgrest-js
+
+# Run smoke tests (CommonJS and ESM imports)
+pnpm nx test:smoke postgrest-js
+
+# Format code
+pnpm nx format postgrest-js
+
+# Check formatting
+pnpm nx format:check postgrest-js
+```
+
+#### Test Infrastructure
+
+The tests use Supabase CLI to spin up:
+
+- **PostgreSQL** - Database with test schema and seed data (port 54322)
+- **PostgREST** - REST API server that the client connects to (port 54321)
+
+```bash
+# Manually manage test infrastructure (from monorepo root)
+pnpm nx test:infra postgrest-js      # Start containers
+pnpm nx test:clean-pre postgrest-js  # Stop and remove containers
+```
+
+Or directly via Supabase CLI:
+
+```bash
+cd packages/core/postgrest-js
+npx supabase --workdir ./test start        # Start all services
+npx supabase --workdir ./test db reset     # Reset and seed database
+npx supabase --workdir ./test stop         # Stop all services
+```
+
+#### Regenerating TypeScript Types
+
+When the database schema changes, regenerate TypeScript types from the actual database:
+
+```bash
+# From the monorepo root
+pnpm run codegen:postgrest
+```
+
+This command automatically:
+
+1. Cleans up any existing Supabase containers
+2. Starts Supabase (PostgreSQL, PostgREST, and all services)
+3. Generates TypeScript types from the database schema
+4. Post-processes the generated types (updates JSON type definitions)
+5. Formats the generated file with Prettier
+6. Cleans up Supabase containers
+
+The generated types are written to `test/types.generated.ts`.
+
+#### Test Types Explained
+
+- **Unit Tests** - Jest tests covering all client functionality (`pnpm nx test:run postgrest-js`)
+- **Type Tests** - Validates TypeScript types using tstyche (`pnpm nx test:types postgrest-js`)
+- **Smoke Tests** - Basic import/require tests for CommonJS and ESM (`pnpm nx test:smoke postgrest-js`)
+
+#### Prerequisites
+
+- **Supabase CLI** must be installed ([instructions](https://supabase.com/docs/guides/local-development/cli/getting-started)) or can be used through `npx` (`npx supabase`)
+- **Docker** must be installed and running (Supabase CLI uses Docker under the hood)
+- **Port 54321** - PostgREST API
+- **Port 54322** - PostgreSQL database
+- **Port 54323** - Supabase Studio (used for type generation)
+
+#### PostgREST v12 Backward Compatibility Tests
+
+We maintain backward compatibility tests for PostgREST v12 (the current Supabase CLI uses v14+). These tests ensure the SDK works correctly for users still running older PostgREST versions.
+
+```bash
+# Run v12 compatibility tests (requires Docker)
+pnpm nx test:ci:v12 postgrest-js
+```
+
+This command:
+
+1. Starts PostgREST v12 + PostgreSQL in Docker (ports 3012/5433)
+2. Runs runtime tests that verify v12-specific behavior
+3. Cleans up containers
+
+**Type-only tests** for v12 compatibility also run as part of the regular type tests:
+
+```bash
+pnpm nx test:types postgrest-js  # Includes v12-compat.test-d.ts
+```
+
+**Note:** These v12 tests will be removed when v3 ships (sometime in 2026).
 
 ### Contributing
 
 We welcome contributions! Please see our [Contributing Guide](../../../CONTRIBUTING.md) for details on how to get started.
 
 For major changes or if you're unsure about something, please open an issue first to discuss your proposed changes.
+
+## License
+
+This repo is licensed under MIT License.

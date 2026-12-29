@@ -1,151 +1,169 @@
-/* The default serializer for encoding and decoding messages */
-import {
-  CHANNEL_EVENTS
-} from "./constants"
-
-/**
- * @import { Message } from "./types"
- */
-
-export default {
-  HEADER_LENGTH: 1,
-  META_LENGTH: 4,
-  KINDS: {push: 0, reply: 1, broadcast: 2},
-
-  /**
-  * @template T
-  * @param {Message<Record<string, any>>} msg
-  * @param {(msg: ArrayBuffer | string) => T} callback
-  * @returns {T}
-  */
-  encode(msg, callback){
-    if(msg.payload.constructor === ArrayBuffer){
-      return callback(this.binaryEncode(msg))
-    } else {
-      let payload = [msg.join_ref, msg.ref, msg.topic, msg.event, msg.payload]
-      return callback(JSON.stringify(payload))
+class Serializer {
+    constructor(allowedMetadataKeys) {
+        this.HEADER_LENGTH = 1;
+        this.USER_BROADCAST_PUSH_META_LENGTH = 6;
+        this.KINDS = { userBroadcastPush: 3, userBroadcast: 4 };
+        this.BINARY_ENCODING = 0;
+        this.JSON_ENCODING = 1;
+        this.BROADCAST_EVENT = 'broadcast';
+        this.allowedMetadataKeys = Serializer.DEFAULT_METADATA_KEYS;
+        this.allowedMetadataKeys = allowedMetadataKeys !== null && allowedMetadataKeys !== void 0 ? allowedMetadataKeys : Serializer.DEFAULT_METADATA_KEYS;
     }
-  },
-
-  /**
-  * @template T
-  * @param {ArrayBuffer | string} rawPayload
-  * @param {(msg: Message<unknown>) => T} callback
-  * @returns {T}
-  */
-  decode(rawPayload, callback){
-    if(rawPayload.constructor === ArrayBuffer){
-      return callback(this.binaryDecode(rawPayload))
-    } else {
-      let [join_ref, ref, topic, event, payload] = JSON.parse(rawPayload)
-      return callback({join_ref, ref, topic, event, payload})
+    encode(msg, callback) {
+        if (msg.event === this.BROADCAST_EVENT &&
+            !(msg.payload instanceof ArrayBuffer) &&
+            typeof msg.payload.event === 'string') {
+            return callback(this._binaryEncodeUserBroadcastPush(msg));
+        }
+        let payload = [msg.join_ref, msg.ref, msg.topic, msg.event, msg.payload];
+        return callback(JSON.stringify(payload));
     }
-  },
-
-  /** @private */
-  binaryEncode(message){
-    let {join_ref, ref, event, topic, payload} = message
-    let encoder = new TextEncoder()
-    let joinRefBytes = encoder.encode(join_ref)
-    let refBytes = encoder.encode(ref)
-    let topicBytes = encoder.encode(topic)
-    let eventBytes = encoder.encode(event)
-
-    this.assertFieldSize(joinRefBytes.byteLength, "join_ref")
-    this.assertFieldSize(refBytes.byteLength, "ref")
-    this.assertFieldSize(topicBytes.byteLength, "topic")
-    this.assertFieldSize(eventBytes.byteLength, "event")
-
-    let metaLength = this.META_LENGTH + joinRefBytes.byteLength + refBytes.byteLength + topicBytes.byteLength + eventBytes.byteLength
-    let header = new ArrayBuffer(this.HEADER_LENGTH + metaLength)
-    let headerBytes = new Uint8Array(header)
-    let view = new DataView(header)
-    let offset = 0
-
-    view.setUint8(offset++, this.KINDS.push) // kind
-    view.setUint8(offset++, joinRefBytes.byteLength)
-    view.setUint8(offset++, refBytes.byteLength)
-    view.setUint8(offset++, topicBytes.byteLength)
-    view.setUint8(offset++, eventBytes.byteLength)
-    headerBytes.set(joinRefBytes, offset); offset += joinRefBytes.byteLength
-    headerBytes.set(refBytes, offset); offset += refBytes.byteLength
-    headerBytes.set(topicBytes, offset); offset += topicBytes.byteLength
-    headerBytes.set(eventBytes, offset); offset += eventBytes.byteLength
-
-    var combined = new Uint8Array(header.byteLength + payload.byteLength)
-    combined.set(headerBytes, 0)
-    combined.set(new Uint8Array(payload), header.byteLength)
-
-    return combined.buffer
-  },
-
-  assertFieldSize(size, name){
-    if(size > 255){
-      throw new Error(`unable to convert ${name} to binary: must be less than or equal to 255 bytes, but is ${size} bytes`)
+    _binaryEncodeUserBroadcastPush(message) {
+        var _a;
+        if (this._isArrayBuffer((_a = message.payload) === null || _a === void 0 ? void 0 : _a.payload)) {
+            return this._encodeBinaryUserBroadcastPush(message);
+        }
+        else {
+            return this._encodeJsonUserBroadcastPush(message);
+        }
     }
-  },
-
-  /**
-  * @private
-  */
-  binaryDecode(buffer){
-    let view = new DataView(buffer)
-    let kind = view.getUint8(0)
-    let decoder = new TextDecoder()
-    switch(kind){
-      case this.KINDS.push: return this.decodePush(buffer, view, decoder)
-      case this.KINDS.reply: return this.decodeReply(buffer, view, decoder)
-      case this.KINDS.broadcast: return this.decodeBroadcast(buffer, view, decoder)
+    _encodeBinaryUserBroadcastPush(message) {
+        var _a, _b;
+        const userPayload = (_b = (_a = message.payload) === null || _a === void 0 ? void 0 : _a.payload) !== null && _b !== void 0 ? _b : new ArrayBuffer(0);
+        return this._encodeUserBroadcastPush(message, this.BINARY_ENCODING, userPayload);
     }
-  },
-
-  /** @private */
-  decodePush(buffer, view, decoder){
-    let joinRefSize = view.getUint8(1)
-    let topicSize = view.getUint8(2)
-    let eventSize = view.getUint8(3)
-    let offset = this.HEADER_LENGTH + this.META_LENGTH - 1 // pushes have no ref
-    let joinRef = decoder.decode(buffer.slice(offset, offset + joinRefSize))
-    offset = offset + joinRefSize
-    let topic = decoder.decode(buffer.slice(offset, offset + topicSize))
-    offset = offset + topicSize
-    let event = decoder.decode(buffer.slice(offset, offset + eventSize))
-    offset = offset + eventSize
-    let data = buffer.slice(offset, buffer.byteLength)
-    return {join_ref: joinRef, ref: null, topic: topic, event: event, payload: data}
-  },
-
-  /** @private */
-  decodeReply(buffer, view, decoder){
-    let joinRefSize = view.getUint8(1)
-    let refSize = view.getUint8(2)
-    let topicSize = view.getUint8(3)
-    let eventSize = view.getUint8(4)
-    let offset = this.HEADER_LENGTH + this.META_LENGTH
-    let joinRef = decoder.decode(buffer.slice(offset, offset + joinRefSize))
-    offset = offset + joinRefSize
-    let ref = decoder.decode(buffer.slice(offset, offset + refSize))
-    offset = offset + refSize
-    let topic = decoder.decode(buffer.slice(offset, offset + topicSize))
-    offset = offset + topicSize
-    let event = decoder.decode(buffer.slice(offset, offset + eventSize))
-    offset = offset + eventSize
-    let data = buffer.slice(offset, buffer.byteLength)
-    let payload = {status: event, response: data}
-    return {join_ref: joinRef, ref: ref, topic: topic, event: CHANNEL_EVENTS.reply, payload: payload}
-  },
-
-  /** @private */
-  decodeBroadcast(buffer, view, decoder){
-    let topicSize = view.getUint8(1)
-    let eventSize = view.getUint8(2)
-    let offset = this.HEADER_LENGTH + 2
-    let topic = decoder.decode(buffer.slice(offset, offset + topicSize))
-    offset = offset + topicSize
-    let event = decoder.decode(buffer.slice(offset, offset + eventSize))
-    offset = offset + eventSize
-    let data = buffer.slice(offset, buffer.byteLength)
-
-    return {join_ref: null, ref: null, topic: topic, event: event, payload: data}
-  }
+    _encodeJsonUserBroadcastPush(message) {
+        var _a, _b;
+        const userPayload = (_b = (_a = message.payload) === null || _a === void 0 ? void 0 : _a.payload) !== null && _b !== void 0 ? _b : {};
+        const encoder = new TextEncoder();
+        const encodedUserPayload = encoder.encode(JSON.stringify(userPayload)).buffer;
+        return this._encodeUserBroadcastPush(message, this.JSON_ENCODING, encodedUserPayload);
+    }
+    _encodeUserBroadcastPush(message, encodingType, encodedPayload) {
+        var _a, _b;
+        // Encode each header field as UTF-8. The length prefixes are byte counts and
+        // the decode side uses TextDecoder (UTF-8), so measuring with String.length
+        // and writing with charCodeAt would corrupt any multi-byte character (e.g.
+        // accents or emoji) and desynchronize the buffer.
+        const encoder = new TextEncoder();
+        const topic = encoder.encode(message.topic);
+        const ref = encoder.encode((_a = message.ref) !== null && _a !== void 0 ? _a : '');
+        const joinRef = encoder.encode((_b = message.join_ref) !== null && _b !== void 0 ? _b : '');
+        const userEvent = encoder.encode(message.payload.event);
+        // Filter metadata based on allowed keys
+        const rest = this.allowedMetadataKeys
+            ? this._pick(message.payload, this.allowedMetadataKeys)
+            : {};
+        const metadata = encoder.encode(Object.keys(rest).length === 0 ? '' : JSON.stringify(rest));
+        // Validate byte lengths don't exceed uint8 max value (255)
+        if (joinRef.length > 255) {
+            throw new Error(`joinRef length ${joinRef.length} exceeds maximum of 255`);
+        }
+        if (ref.length > 255) {
+            throw new Error(`ref length ${ref.length} exceeds maximum of 255`);
+        }
+        if (topic.length > 255) {
+            throw new Error(`topic length ${topic.length} exceeds maximum of 255`);
+        }
+        if (userEvent.length > 255) {
+            throw new Error(`userEvent length ${userEvent.length} exceeds maximum of 255`);
+        }
+        if (metadata.length > 255) {
+            throw new Error(`metadata length ${metadata.length} exceeds maximum of 255`);
+        }
+        const metaLength = this.USER_BROADCAST_PUSH_META_LENGTH +
+            joinRef.length +
+            ref.length +
+            topic.length +
+            userEvent.length +
+            metadata.length;
+        const header = new ArrayBuffer(this.HEADER_LENGTH + metaLength);
+        const view = new DataView(header);
+        const bytes = new Uint8Array(header);
+        let offset = 0;
+        view.setUint8(offset++, this.KINDS.userBroadcastPush); // kind
+        view.setUint8(offset++, joinRef.length);
+        view.setUint8(offset++, ref.length);
+        view.setUint8(offset++, topic.length);
+        view.setUint8(offset++, userEvent.length);
+        view.setUint8(offset++, metadata.length);
+        view.setUint8(offset++, encodingType);
+        bytes.set(joinRef, offset);
+        offset += joinRef.length;
+        bytes.set(ref, offset);
+        offset += ref.length;
+        bytes.set(topic, offset);
+        offset += topic.length;
+        bytes.set(userEvent, offset);
+        offset += userEvent.length;
+        bytes.set(metadata, offset);
+        offset += metadata.length;
+        var combined = new Uint8Array(header.byteLength + encodedPayload.byteLength);
+        combined.set(new Uint8Array(header), 0);
+        combined.set(new Uint8Array(encodedPayload), header.byteLength);
+        return combined.buffer;
+    }
+    decode(rawPayload, callback) {
+        if (this._isArrayBuffer(rawPayload)) {
+            let result = this._binaryDecode(rawPayload);
+            return callback(result);
+        }
+        if (typeof rawPayload === 'string') {
+            const jsonPayload = JSON.parse(rawPayload);
+            const [join_ref, ref, topic, event, payload] = jsonPayload;
+            return callback({ join_ref, ref, topic, event, payload });
+        }
+        return callback({});
+    }
+    _binaryDecode(buffer) {
+        const view = new DataView(buffer);
+        const kind = view.getUint8(0);
+        const decoder = new TextDecoder();
+        switch (kind) {
+            case this.KINDS.userBroadcast:
+                return this._decodeUserBroadcast(buffer, view, decoder);
+        }
+    }
+    _decodeUserBroadcast(buffer, view, decoder) {
+        const topicSize = view.getUint8(1);
+        const userEventSize = view.getUint8(2);
+        const metadataSize = view.getUint8(3);
+        const payloadEncoding = view.getUint8(4);
+        let offset = this.HEADER_LENGTH + 4;
+        const topic = decoder.decode(buffer.slice(offset, offset + topicSize));
+        offset = offset + topicSize;
+        const userEvent = decoder.decode(buffer.slice(offset, offset + userEventSize));
+        offset = offset + userEventSize;
+        const metadata = decoder.decode(buffer.slice(offset, offset + metadataSize));
+        offset = offset + metadataSize;
+        const payload = buffer.slice(offset, buffer.byteLength);
+        const parsedPayload = payloadEncoding === this.JSON_ENCODING ? JSON.parse(decoder.decode(payload)) : payload;
+        const data = {
+            type: this.BROADCAST_EVENT,
+            event: userEvent,
+            payload: parsedPayload,
+        };
+        // Metadata is optional and always JSON encoded
+        if (metadataSize > 0) {
+            data['meta'] = JSON.parse(metadata);
+        }
+        return { join_ref: null, ref: null, topic: topic, event: this.BROADCAST_EVENT, payload: data };
+    }
+    _isArrayBuffer(buffer) {
+        var _a;
+        return buffer instanceof ArrayBuffer || ((_a = buffer === null || buffer === void 0 ? void 0 : buffer.constructor) === null || _a === void 0 ? void 0 : _a.name) === 'ArrayBuffer';
+    }
+    _pick(obj, keys) {
+        if (!obj || typeof obj !== 'object') {
+            return {};
+        }
+        return Object.fromEntries(Object.entries(obj).filter(([key]) => keys.includes(key)));
+    }
 }
+/**
+ * Keys the server reads as frame metadata rather than user payload. Anything not listed here is
+ * dropped, so a caller cannot smuggle arbitrary control keys through.
+ */
+Serializer.DEFAULT_METADATA_KEYS = ['persist'];
+export default Serializer;
+//# sourceMappingURL=serializer.js.map
