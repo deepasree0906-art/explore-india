@@ -1,14 +1,3 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.AuthInvalidJwtError = exports.AuthWeakPasswordError = exports.AuthRefreshDiscardedError = exports.AuthRetryableFetchError = exports.AuthPKCECodeVerifierMissingError = exports.AuthPKCEGrantCodeExchangeError = exports.AuthImplicitGrantRedirectError = exports.AuthInvalidCredentialsError = exports.AuthInvalidTokenResponseError = exports.AuthSessionMissingError = exports.CustomAuthError = exports.AuthUnknownError = exports.AuthApiError = exports.AuthError = void 0;
-exports.isAuthError = isAuthError;
-exports.isAuthApiError = isAuthApiError;
-exports.isAuthSessionMissingError = isAuthSessionMissingError;
-exports.isAuthImplicitGrantRedirectError = isAuthImplicitGrantRedirectError;
-exports.isAuthPKCECodeVerifierMissingError = isAuthPKCECodeVerifierMissingError;
-exports.isAuthRetryableFetchError = isAuthRetryableFetchError;
-exports.isAuthRefreshDiscardedError = isAuthRefreshDiscardedError;
-exports.isAuthWeakPasswordError = isAuthWeakPasswordError;
 /**
  * Base error thrown by Supabase Auth helpers.
  *
@@ -19,7 +8,7 @@ exports.isAuthWeakPasswordError = isAuthWeakPasswordError;
  * throw new AuthError('Unexpected auth error', 500, 'unexpected')
  * ```
  */
-class AuthError extends Error {
+export class AuthError extends Error {
     constructor(message, status, code) {
         super(message);
         this.__isAuthError = true;
@@ -36,8 +25,7 @@ class AuthError extends Error {
         };
     }
 }
-exports.AuthError = AuthError;
-function isAuthError(error) {
+export function isAuthError(error) {
     return typeof error === 'object' && error !== null && '__isAuthError' in error;
 }
 /**
@@ -50,7 +38,7 @@ function isAuthError(error) {
  * throw new AuthApiError('Invalid credentials', 400, 'invalid_credentials')
  * ```
  */
-class AuthApiError extends AuthError {
+export class AuthApiError extends AuthError {
     constructor(message, status, code) {
         super(message, status, code);
         this.name = 'AuthApiError';
@@ -58,8 +46,7 @@ class AuthApiError extends AuthError {
         this.code = code;
     }
 }
-exports.AuthApiError = AuthApiError;
-function isAuthApiError(error) {
+export function isAuthApiError(error) {
     return isAuthError(error) && error.name === 'AuthApiError';
 }
 /**
@@ -76,14 +63,13 @@ function isAuthApiError(error) {
  * }
  * ```
  */
-class AuthUnknownError extends AuthError {
+export class AuthUnknownError extends AuthError {
     constructor(message, originalError) {
         super(message);
         this.name = 'AuthUnknownError';
         this.originalError = originalError;
     }
 }
-exports.AuthUnknownError = AuthUnknownError;
 /**
  * Flexible error class used to create named auth errors at runtime.
  *
@@ -94,14 +80,13 @@ exports.AuthUnknownError = AuthUnknownError;
  * throw new CustomAuthError('My custom auth error', 'MyAuthError', 400, 'custom_code')
  * ```
  */
-class CustomAuthError extends AuthError {
+export class CustomAuthError extends AuthError {
     constructor(message, name, status, code) {
         super(message, status, code);
         this.name = name;
         this.status = status;
     }
 }
-exports.CustomAuthError = CustomAuthError;
 /**
  * Error thrown when an operation requires a session but none is present.
  *
@@ -112,13 +97,12 @@ exports.CustomAuthError = CustomAuthError;
  * throw new AuthSessionMissingError()
  * ```
  */
-class AuthSessionMissingError extends CustomAuthError {
+export class AuthSessionMissingError extends CustomAuthError {
     constructor() {
         super('Auth session missing!', 'AuthSessionMissingError', 400, undefined);
     }
 }
-exports.AuthSessionMissingError = AuthSessionMissingError;
-function isAuthSessionMissingError(error) {
+export function isAuthSessionMissingError(error) {
     return isAuthError(error) && error.name === 'AuthSessionMissingError';
 }
 /**
@@ -131,12 +115,11 @@ function isAuthSessionMissingError(error) {
  * throw new AuthInvalidTokenResponseError()
  * ```
  */
-class AuthInvalidTokenResponseError extends CustomAuthError {
+export class AuthInvalidTokenResponseError extends CustomAuthError {
     constructor() {
         super('Auth session or user missing', 'AuthInvalidTokenResponseError', 500, undefined);
     }
 }
-exports.AuthInvalidTokenResponseError = AuthInvalidTokenResponseError;
 /**
  * Error thrown when email/password credentials are invalid.
  *
@@ -147,12 +130,11 @@ exports.AuthInvalidTokenResponseError = AuthInvalidTokenResponseError;
  * throw new AuthInvalidCredentialsError('Email or password is incorrect')
  * ```
  */
-class AuthInvalidCredentialsError extends CustomAuthError {
+export class AuthInvalidCredentialsError extends CustomAuthError {
     constructor(message) {
         super(message, 'AuthInvalidCredentialsError', 400, undefined);
     }
 }
-exports.AuthInvalidCredentialsError = AuthInvalidCredentialsError;
 /**
  * Error thrown when implicit grant redirects contain an error.
  *
@@ -166,7 +148,7 @@ exports.AuthInvalidCredentialsError = AuthInvalidCredentialsError;
  * })
  * ```
  */
-class AuthImplicitGrantRedirectError extends CustomAuthError {
+export class AuthImplicitGrantRedirectError extends CustomAuthError {
     constructor(message, details = null) {
         super(message, 'AuthImplicitGrantRedirectError', 500, undefined);
         this.details = null;
@@ -176,8 +158,7 @@ class AuthImplicitGrantRedirectError extends CustomAuthError {
         return Object.assign(Object.assign({}, super.toJSON()), { details: this.details });
     }
 }
-exports.AuthImplicitGrantRedirectError = AuthImplicitGrantRedirectError;
-function isAuthImplicitGrantRedirectError(error) {
+export function isAuthImplicitGrantRedirectError(error) {
     return isAuthError(error) && error.name === 'AuthImplicitGrantRedirectError';
 }
 /**
@@ -190,7 +171,7 @@ function isAuthImplicitGrantRedirectError(error) {
  * throw new AuthPKCEGrantCodeExchangeError('PKCE exchange failed')
  * ```
  */
-class AuthPKCEGrantCodeExchangeError extends CustomAuthError {
+export class AuthPKCEGrantCodeExchangeError extends CustomAuthError {
     constructor(message, details = null) {
         super(message, 'AuthPKCEGrantCodeExchangeError', 500, undefined);
         this.details = null;
@@ -200,7 +181,6 @@ class AuthPKCEGrantCodeExchangeError extends CustomAuthError {
         return Object.assign(Object.assign({}, super.toJSON()), { details: this.details });
     }
 }
-exports.AuthPKCEGrantCodeExchangeError = AuthPKCEGrantCodeExchangeError;
 /**
  * Error thrown when the PKCE code verifier is not found in storage.
  * This typically happens when the auth flow was initiated in a different
@@ -213,7 +193,7 @@ exports.AuthPKCEGrantCodeExchangeError = AuthPKCEGrantCodeExchangeError;
  * throw new AuthPKCECodeVerifierMissingError()
  * ```
  */
-class AuthPKCECodeVerifierMissingError extends CustomAuthError {
+export class AuthPKCECodeVerifierMissingError extends CustomAuthError {
     constructor() {
         super('PKCE code verifier not found in storage. ' +
             'This can happen if the auth flow was initiated in a different browser or device, ' +
@@ -221,8 +201,7 @@ class AuthPKCECodeVerifierMissingError extends CustomAuthError {
             'use @supabase/ssr on both the server and client to store the code verifier in cookies.', 'AuthPKCECodeVerifierMissingError', 400, 'pkce_code_verifier_not_found');
     }
 }
-exports.AuthPKCECodeVerifierMissingError = AuthPKCECodeVerifierMissingError;
-function isAuthPKCECodeVerifierMissingError(error) {
+export function isAuthPKCECodeVerifierMissingError(error) {
     return isAuthError(error) && error.name === 'AuthPKCECodeVerifierMissingError';
 }
 /**
@@ -235,13 +214,12 @@ function isAuthPKCECodeVerifierMissingError(error) {
  * throw new AuthRetryableFetchError('Service temporarily unavailable', 503)
  * ```
  */
-class AuthRetryableFetchError extends CustomAuthError {
+export class AuthRetryableFetchError extends CustomAuthError {
     constructor(message, status) {
         super(message, 'AuthRetryableFetchError', status, undefined);
     }
 }
-exports.AuthRetryableFetchError = AuthRetryableFetchError;
-function isAuthRetryableFetchError(error) {
+export function isAuthRetryableFetchError(error) {
     return isAuthError(error) && error.name === 'AuthRetryableFetchError';
 }
 /**
@@ -264,13 +242,12 @@ function isAuthRetryableFetchError(error) {
  * }
  * ```
  */
-class AuthRefreshDiscardedError extends CustomAuthError {
+export class AuthRefreshDiscardedError extends CustomAuthError {
     constructor(message = 'Refresh result discarded: session state changed mid-flight (e.g., concurrent signOut)') {
         super(message, 'AuthRefreshDiscardedError', 409, undefined);
     }
 }
-exports.AuthRefreshDiscardedError = AuthRefreshDiscardedError;
-function isAuthRefreshDiscardedError(error) {
+export function isAuthRefreshDiscardedError(error) {
     return isAuthError(error) && error.name === 'AuthRefreshDiscardedError';
 }
 /**
@@ -288,7 +265,7 @@ function isAuthRefreshDiscardedError(error) {
  * throw new AuthWeakPasswordError('Password too short', 400, ['min_length'])
  * ```
  */
-class AuthWeakPasswordError extends CustomAuthError {
+export class AuthWeakPasswordError extends CustomAuthError {
     constructor(message, status, reasons) {
         super(message, 'AuthWeakPasswordError', status, 'weak_password');
         this.reasons = reasons;
@@ -297,8 +274,7 @@ class AuthWeakPasswordError extends CustomAuthError {
         return Object.assign(Object.assign({}, super.toJSON()), { reasons: this.reasons });
     }
 }
-exports.AuthWeakPasswordError = AuthWeakPasswordError;
-function isAuthWeakPasswordError(error) {
+export function isAuthWeakPasswordError(error) {
     return isAuthError(error) && error.name === 'AuthWeakPasswordError';
 }
 /**
@@ -311,10 +287,9 @@ function isAuthWeakPasswordError(error) {
  * throw new AuthInvalidJwtError('Token signature is invalid')
  * ```
  */
-class AuthInvalidJwtError extends CustomAuthError {
+export class AuthInvalidJwtError extends CustomAuthError {
     constructor(message) {
         super(message, 'AuthInvalidJwtError', 400, 'invalid_jwt');
     }
 }
-exports.AuthInvalidJwtError = AuthInvalidJwtError;
 //# sourceMappingURL=errors.js.map

@@ -1,20 +1,8 @@
-"use strict";
 /**
  * Avoid modifying this file. It's part of
  * https://github.com/supabase-community/base64url-js.  Submit all fixes on
  * that repo!
  */
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.byteToBase64URL = byteToBase64URL;
-exports.byteFromBase64URL = byteFromBase64URL;
-exports.stringToBase64URL = stringToBase64URL;
-exports.stringFromBase64URL = stringFromBase64URL;
-exports.codepointToUTF8 = codepointToUTF8;
-exports.stringToUTF8 = stringToUTF8;
-exports.stringFromUTF8 = stringFromUTF8;
-exports.base64UrlToUint8Array = base64UrlToUint8Array;
-exports.stringToUint8Array = stringToUint8Array;
-exports.bytesToBase64URL = bytesToBase64URL;
 /**
  * An array of characters that encode 6 bits into a Base64-URL alphabet
  * character.
@@ -49,7 +37,7 @@ const FROM_BASE64URL = (() => {
  * @param state The Base64 conversion state. Pass an initial value of `{ queue: 0, queuedBits: 0 }`.
  * @param emit A function called with the next Base64 character when ready.
  */
-function byteToBase64URL(byte, state, emit) {
+export function byteToBase64URL(byte, state, emit) {
     if (byte !== null) {
         state.queue = (state.queue << 8) | byte;
         state.queuedBits += 8;
@@ -76,7 +64,7 @@ function byteToBase64URL(byte, state, emit) {
  * @param state The Base64 state. Pass an initial value of `{ queue: 0, queuedBits: 0 }`.
  * @param emit A function called with the next byte.
  */
-function byteFromBase64URL(charCode, state, emit) {
+export function byteFromBase64URL(charCode, state, emit) {
     const bits = FROM_BASE64URL[charCode];
     if (bits > -1) {
         // valid Base64-URL character
@@ -102,7 +90,7 @@ function byteFromBase64URL(charCode, state, emit) {
  *
  * @param str The string to convert.
  */
-function stringToBase64URL(str) {
+export function stringToBase64URL(str) {
     const base64 = [];
     const emitter = (char) => {
         base64.push(char);
@@ -120,7 +108,7 @@ function stringToBase64URL(str) {
  *
  * @param str The Base64-URL encoded string.
  */
-function stringFromBase64URL(str) {
+export function stringFromBase64URL(str) {
     const conv = [];
     const utf8Emit = (codepoint) => {
         conv.push(String.fromCodePoint(codepoint));
@@ -144,7 +132,7 @@ function stringFromBase64URL(str) {
  * @param codepoint The Unicode codepoint.
  * @param emit      Function which will be called for each UTF-8 byte that represents the codepoint.
  */
-function codepointToUTF8(codepoint, emit) {
+export function codepointToUTF8(codepoint, emit) {
     if (codepoint <= 0x7f) {
         emit(codepoint);
         return;
@@ -175,7 +163,7 @@ function codepointToUTF8(codepoint, emit) {
  * @param str  The string to convert to UTF-8.
  * @param emit Function which will be called for each UTF-8 byte of the string.
  */
-function stringToUTF8(str, emit) {
+export function stringToUTF8(str, emit) {
     for (let i = 0; i < str.length; i += 1) {
         let codepoint = str.charCodeAt(i);
         if (codepoint > 0xd7ff && codepoint <= 0xdbff) {
@@ -198,7 +186,7 @@ function stringToUTF8(str, emit) {
  *              sequence, an object with the shape `{ utf8seq: 0, codepoint: 0 }`.
  * @param emit  Function which will be called for each codepoint.
  */
-function stringFromUTF8(byte, state, emit) {
+export function stringFromUTF8(byte, state, emit) {
     if (state.utf8seq === 0) {
         if (byte <= 0x7f) {
             emit(byte);
@@ -239,7 +227,7 @@ function stringFromUTF8(byte, state, emit) {
 /**
  * Helper functions to convert different types of strings to Uint8Array
  */
-function base64UrlToUint8Array(str) {
+export function base64UrlToUint8Array(str) {
     const result = [];
     const state = { queue: 0, queuedBits: 0 };
     const onByte = (byte) => {
@@ -250,12 +238,12 @@ function base64UrlToUint8Array(str) {
     }
     return new Uint8Array(result);
 }
-function stringToUint8Array(str) {
+export function stringToUint8Array(str) {
     const result = [];
     stringToUTF8(str, (byte) => result.push(byte));
     return new Uint8Array(result);
 }
-function bytesToBase64URL(bytes) {
+export function bytesToBase64URL(bytes) {
     const result = [];
     const state = { queue: 0, queuedBits: 0 };
     const onChar = (char) => {

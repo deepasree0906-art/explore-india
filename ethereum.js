@@ -1,20 +1,14 @@
-"use strict";
 // types and functions copied over from viem so this library doesn't depend on it
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.getAddress = getAddress;
-exports.fromHex = fromHex;
-exports.toHex = toHex;
-exports.createSiweMessage = createSiweMessage;
-function getAddress(address) {
+export function getAddress(address) {
     if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
         throw new Error(`@supabase/auth-js: Address "${address}" is invalid.`);
     }
     return address.toLowerCase();
 }
-function fromHex(hex) {
+export function fromHex(hex) {
     return parseInt(hex, 16);
 }
-function toHex(value) {
+export function toHex(value) {
     const bytes = new TextEncoder().encode(value);
     const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
     return ('0x' + hex);
@@ -22,7 +16,7 @@ function toHex(value) {
 /**
  * Creates EIP-4361 formatted message.
  */
-function createSiweMessage(parameters) {
+export function createSiweMessage(parameters) {
     var _a;
     const { chainId, domain, expirationTime, issuedAt = new Date(), nonce, notBefore, requestId, resources, scheme, uri, version, } = parameters;
     // Validate fields
