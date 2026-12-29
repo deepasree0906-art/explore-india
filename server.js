@@ -1,25 +1,49 @@
-require("dotenv").config();
+require("dotenv").config({
+    path: require("path").join(__dirname, ".env")
+});
 
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
 const { createClient } = require("@supabase/supabase-js");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 // =====================================
+// WEBSITE FILE LOCATION
+// =====================================
+
+// Assumes backend and website HTML files are
+// inside the same main exploreindia folder.
+
+const websitePath = path.join(__dirname, "..");
+
+// =====================================
 // CORS CONFIGURATION
 // =====================================
 
+const allowedOrigins = [
+    "https://deepasree0906-art.github.io",
+    "http://localhost:5500",
+    "http://127.0.0.1:5500",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000"
+];
+
 app.use(cors({
-    origin: [
-        "https://deepasree0906-art.github.io",
-        "http://localhost:5500",
-        "http://127.0.0.1:5500"
-    ]
+    origin: function (origin, callback) {
+        if (!origin || allowedOrigins.includes(origin)) {
+            callback(null, true);
+        } else {
+            callback(new Error("Not allowed by CORS"));
+        }
+    }
 }));
 
-app.use(express.json({ limit: "10kb" }));
+app.use(express.json({
+    limit: "10kb"
+}));
 
 // =====================================
 // SUPABASE CONNECTION
@@ -60,14 +84,18 @@ const destinations = [
 ];
 
 function validText(value, maxLength) {
-    return typeof value === "string" &&
+    return (
+        typeof value === "string" &&
         value.trim().length > 0 &&
-        value.trim().length <= maxLength;
+        value.trim().length <= maxLength
+    );
 }
 
 function validEmail(email) {
-    return validText(email, 254) &&
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    return (
+        validText(email, 254) &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    );
 }
 
 function validDate(value) {
@@ -80,22 +108,49 @@ function validDate(value) {
 
     const date = new Date(value + "T00:00:00Z");
 
-    return !Number.isNaN(date.getTime()) &&
-        date.toISOString().slice(0, 10) === value;
+    return (
+        !Number.isNaN(date.getTime()) &&
+        date.toISOString().slice(0, 10) === value
+    );
 }
 
 function validCount(value) {
-    return Number.isInteger(value) &&
+    return (
+        Number.isInteger(value) &&
         value >= 1 &&
-        value <= 30;
+        value <= 30
+    );
 }
 
 // =====================================
-// HOME API
+// WEBSITE HTML ROUTES
 // =====================================
 
 app.get("/", (req, res) => {
-    res.send("Explore India Backend is Running!");
+    res.sendFile(path.join(websitePath, "index.html"));
+});
+
+app.get("/admin", (req, res) => {
+    res.sendFile(path.join(websitePath, "admin.html"));
+});
+
+// Serve public website assets.
+// Do not expose the backend folder or .env file.
+
+app.use(express.static(websitePath, {
+    dotfiles: "deny",
+    index: false
+}));
+
+// =====================================
+// BACKEND STATUS API
+// =====================================
+
+app.get("/api/status", (req, res) => {
+    res.json({
+        success: true,
+        message: "Explore India Backend is Running!"
+    });
 });
 
 // =====================================
@@ -103,7 +158,6 @@ app.get("/", (req, res) => {
 // =====================================
 
 app.post("/contact", (req, res) => {
-
     const { name, email, message } = req.body || {};
 
     if (
@@ -119,7 +173,7 @@ app.post("/contact", (req, res) => {
 
     console.log("New contact form request received.");
 
-    res.json({
+    return res.json({
         success: true,
         message: "Contact message received."
     });
@@ -130,7 +184,6 @@ app.post("/contact", (req, res) => {
 // =====================================
 
 app.post("/api/hotel-booking", async (req, res) => {
-
     const {
         name,
         email,
@@ -159,7 +212,6 @@ app.post("/api/hotel-booking", async (req, res) => {
     }
 
     try {
-
         const { error } = await supabase
             .from("hotel_bookings")
             .insert({
@@ -172,7 +224,10 @@ app.post("/api/hotel-booking", async (req, res) => {
             });
 
         if (error) {
-            console.error("Hotel booking error:", error.message);
+            console.error(
+                "Hotel booking error:",
+                error.message
+            );
 
             return res.status(500).json({
                 success: false,
@@ -180,16 +235,15 @@ app.post("/api/hotel-booking", async (req, res) => {
             });
         }
 
-        res.status(201).json({
+        return res.status(201).json({
             success: true,
             message: "Hotel booking request saved successfully!"
         });
 
     } catch (error) {
-
         console.error(error);
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Server error."
         });
@@ -201,7 +255,6 @@ app.post("/api/hotel-booking", async (req, res) => {
 // =====================================
 
 app.post("/api/guide-booking", async (req, res) => {
-
     const {
         name,
         email,
@@ -227,7 +280,6 @@ app.post("/api/guide-booking", async (req, res) => {
     }
 
     try {
-
         const { error } = await supabase
             .from("guide_bookings")
             .insert({
@@ -239,7 +291,10 @@ app.post("/api/guide-booking", async (req, res) => {
             });
 
         if (error) {
-            console.error("Guide booking error:", error.message);
+            console.error(
+                "Guide booking error:",
+                error.message
+            );
 
             return res.status(500).json({
                 success: false,
@@ -247,16 +302,15 @@ app.post("/api/guide-booking", async (req, res) => {
             });
         }
 
-        res.status(201).json({
+        return res.status(201).json({
             success: true,
             message: "Tourist guide request saved successfully!"
         });
 
     } catch (error) {
-
         console.error(error);
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Server error."
         });
@@ -268,10 +322,7 @@ app.post("/api/guide-booking", async (req, res) => {
 // =====================================
 
 async function verifyAdmin(req, res, next) {
-
     try {
-
-        // Get authorization header
         const authorization = req.headers.authorization;
 
         if (
@@ -284,52 +335,33 @@ async function verifyAdmin(req, res, next) {
             });
         }
 
-        // Extract login token
         const token = authorization.substring(7);
 
-        // Verify token with Supabase
         const { data, error } =
             await supabase.auth.getUser(token);
 
         if (error || !data.user) {
-
             return res.status(401).json({
                 success: false,
                 message: "Invalid or expired login."
             });
         }
 
-        // Get approved Admin ID
         const adminId =
             process.env.ADMIN_USER_ID.trim();
 
-        // Debug information
-        console.log(
-            "Logged-in User ID:",
-            data.user.id
-        );
-
-        console.log(
-            "Configured Admin ID:",
-            adminId
-        );
-
-        // Check administrator permission
         if (data.user.id !== adminId) {
-
             return res.status(403).json({
                 success: false,
                 message: "Access denied. Admin only."
             });
         }
 
-        // Admin verified
         req.admin = data.user;
 
         next();
 
     } catch (error) {
-
         console.error(
             "Admin authentication failed:",
             error
@@ -350,9 +382,7 @@ app.get(
     "/api/admin/hotel-bookings",
     verifyAdmin,
     async (req, res) => {
-
         try {
-
             const { data, error } = await supabase
                 .from("hotel_bookings")
                 .select("*")
@@ -365,19 +395,18 @@ app.get(
                 throw error;
             }
 
-            res.json({
+            return res.json({
                 success: true,
                 bookings: data
             });
 
         } catch (error) {
-
             console.error(
                 "Hotel bookings error:",
                 error
             );
 
-            res.status(500).json({
+            return res.status(500).json({
                 success: false,
                 message: "Unable to load hotel bookings."
             });
@@ -393,9 +422,7 @@ app.get(
     "/api/admin/guide-bookings",
     verifyAdmin,
     async (req, res) => {
-
         try {
-
             const { data, error } = await supabase
                 .from("guide_bookings")
                 .select("*")
@@ -408,19 +435,18 @@ app.get(
                 throw error;
             }
 
-            res.json({
+            return res.json({
                 success: true,
                 bookings: data
             });
 
         } catch (error) {
-
             console.error(
                 "Guide bookings error:",
                 error
             );
 
-            res.status(500).json({
+            return res.status(500).json({
                 success: false,
                 message: "Unable to load guide bookings."
             });
@@ -433,9 +459,7 @@ app.get(
 // =====================================
 
 app.listen(PORT, "0.0.0.0", () => {
-
     console.log(
-        `Explore India Backend running on port ${PORT}`
+        `Explore India Backend running at http://localhost:${PORT}`
     );
-
 });
