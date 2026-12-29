@@ -1,87 +1,58 @@
-2.0.2 / 2025-06-06
+1.3.3 / 2019-04-15
 ==================
 
-  * Migrate to `String.prototype.slice()`
+  * Fix Node.js 0.8 return value inconsistencies
 
-2.0.1 / 2021-01-03
+1.3.2 / 2017-09-09
 ==================
 
-  * Fix returning values from `Object.prototype`
+  * perf: reduce overhead for full URLs
+  * perf: unroll the "fast-path" `RegExp`
 
-2.0.0 / 2020-04-19
+1.3.1 / 2016-01-17
 ==================
 
-  * Drop support for Node.js 0.6
-  * Fix messaging casing of `418 I'm a Teapot`
-  * Remove code 306
-  * Remove `status[code]` exports; use `status.message[code]`
-  * Remove `status[msg]` exports; use `status.code[msg]`
-  * Rename `425 Unordered Collection` to standard `425 Too Early`
-  * Rename `STATUS_CODES` export to `message`
-  * Return status message for `statuses(code)` when given code
-
-1.5.0 / 2018-03-27
-==================
-
-  * Add `103 Early Hints`
-
-1.4.0 / 2017-10-20
-==================
-
-  * Add `STATUS_CODES` export
-
-1.3.1 / 2016-11-11
-==================
-
-  * Fix return type in JSDoc
-
-1.3.0 / 2016-05-17
-==================
-
-  * Add `421 Misdirected Request`
   * perf: enable strict mode
 
-1.2.1 / 2015-02-01
+1.3.0 / 2014-08-09
 ==================
 
-  * Fix message for status 451
-    - `451 Unavailable For Legal Reasons`
+  * Add `parseurl.original` for parsing `req.originalUrl` with fallback
+  * Return `undefined` if `req.url` is `undefined`
 
-1.2.0 / 2014-09-28
+1.2.0 / 2014-07-21
 ==================
 
-  * Add `208 Already Repored`
-  * Add `226 IM Used`
-  * Add `306 (Unused)`
-  * Add `415 Unable For Legal Reasons`
-  * Add `508 Loop Detected`
+  * Cache URLs based on original value
+  * Remove no-longer-needed URL mis-parse work-around
+  * Simplify the "fast-path" `RegExp`
 
-1.1.1 / 2014-09-24
+1.1.3 / 2014-07-08
 ==================
 
-  * Add missing 308 to `codes.json`
+  * Fix typo
 
-1.1.0 / 2014-09-21
+1.1.2 / 2014-07-08
 ==================
 
-  * Add `codes.json` for universal support
+  * Seriously fix Node.js 0.8 compatibility
 
-1.0.4 / 2014-08-20
+1.1.1 / 2014-07-08
 ==================
 
-  * Package cleanup
+  * Fix Node.js 0.8 compatibility
 
-1.0.3 / 2014-06-08
+1.1.0 / 2014-07-08
 ==================
 
-  * Add 308 to `.redirect` category
+  * Incorporate URL href-only parse fast-path
 
-1.0.2 / 2014-03-13
+1.0.1 / 2014-03-08
 ==================
 
-  * Add `.retry` category
+  * Add missing `require`
 
-1.0.1 / 2014-03-12
+1.0.0 / 2014-03-08
 ==================
 
-  * Initial release
+  * Genesis from `connect`
