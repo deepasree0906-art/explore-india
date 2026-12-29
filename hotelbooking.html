@@ -3,8 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Hotel Booking | Explore India</title>
 
@@ -14,35 +13,23 @@
 <body>
 
     <!-- HEADER -->
-
     <header>
         <nav class="navbar">
-
             <h2 class="logo">🌍 Explore India</h2>
 
             <a href="index.html" class="goa-back-link">
                 ← Back to Home
             </a>
-
         </nav>
     </header>
 
-
     <!-- HERO SECTION -->
-
     <section class="hero">
-
         <h1>🏨 Hotel Booking</h1>
-
-        <p>
-            Submit a hotel booking request for your trip.
-        </p>
-
+        <p>Submit a hotel booking request for your trip.</p>
     </section>
 
-
     <!-- BOOKING SECTION -->
-
     <section class="booking-section">
 
         <h2>Hotel Booking Request</h2>
@@ -50,11 +37,7 @@
         <form id="hotelForm">
 
             <!-- NAME -->
-
-            <label for="hotelName">
-                Your Name
-            </label>
-
+            <label for="hotelName">Your Name</label>
             <input
                 type="text"
                 id="hotelName"
@@ -62,79 +45,46 @@
                 required
             >
 
-
             <!-- EMAIL -->
-
-            <label for="hotelEmail">
-                Email Address
-            </label>
-
+            <label for="hotelEmail">Email Address</label>
             <input
                 type="email"
                 id="hotelEmail"
+                maxlength="254"
                 required
             >
 
-
             <!-- DESTINATION -->
-
-            <label for="hotelDestination">
-                Destination
-            </label>
+            <label for="hotelDestination">Destination</label>
 
             <select id="hotelDestination" required>
-
-                <option value="">
-                    Select Destination
-                </option>
-
+                <option value="">Select Destination</option>
                 <option value="Goa">Goa</option>
-
                 <option value="Manali">Manali</option>
-
                 <option value="Kerala">Kerala</option>
-
                 <option value="Jaipur">Jaipur</option>
-
                 <option value="Ooty">Ooty</option>
-
                 <option value="Munnar">Munnar</option>
-
             </select>
 
-
             <!-- CHECK-IN -->
-
-            <label for="checkin">
-                Check-in Date
-            </label>
-
+            <label for="checkin">Check-in Date</label>
             <input
                 type="date"
                 id="checkin"
                 required
             >
 
-
             <!-- CHECK-OUT -->
-
-            <label for="checkout">
-                Check-out Date
-            </label>
-
+            <label for="checkout">Check-out Date</label>
             <input
                 type="date"
                 id="checkout"
                 required
             >
 
-
             <!-- GUESTS -->
-
-            <label for="guests">
-                Number of Guests
-            </label>
-
+            <label for="guests">Number of Guests</label>
             <input
                 type="number"
                 id="guests"
@@ -143,56 +93,26 @@
                 required
             >
 
-
             <!-- SUBMIT BUTTON -->
-
             <button type="submit" id="submitButton">
-
                 Submit Booking Request
-
             </button>
 
         </form>
 
-
         <!-- RESPONSE MESSAGE -->
-
-        <p
-            id="hotelResponse"
-            role="status"
-            aria-live="polite">
-        </p>
+        <p id="hotelResponse" role="status" aria-live="polite"></p>
 
     </section>
 
-
     <!-- JAVASCRIPT -->
-
     <script>
 
         // =====================================
         // BACKEND API CONFIGURATION
         // =====================================
 
-        const LOCAL_API = "http://localhost:3000";
-
-        // Replace this if your actual deployed
-        // Render backend has a different URL.
-
-        const RENDER_API =
-            "https://explore-india-backend.onrender.com";
-
-        // Use local backend for local development.
-        // Use Render backend for GitHub Pages.
-
-        const isLocal =
-            window.location.hostname === "localhost" ||
-            window.location.hostname === "127.0.0.1";
-
-        const API_URL = isLocal
-            ? LOCAL_API
-            : RENDER_API;
-
+        const API_URL = "http://localhost:3001";
 
         // =====================================
         // GET FORM ELEMENTS
@@ -207,13 +127,17 @@
         const submitButton =
             document.getElementById("submitButton");
 
+        const checkinInput =
+            document.getElementById("checkin");
+
+        const checkoutInput =
+            document.getElementById("checkout");
 
         // =====================================
-        // DATE VALIDATION
+        // GET TODAY'S LOCAL DATE
         // =====================================
 
         function getToday() {
-
             const date = new Date();
 
             const year = date.getFullYear();
@@ -227,16 +151,30 @@
             ).padStart(2, "0");
 
             return `${year}-${month}-${day}`;
-
         }
 
+        // =====================================
+        // SET MINIMUM DATES
+        // =====================================
 
-        document.getElementById("checkin").min =
-            getToday();
+        function updateDateLimits() {
+            const today = getToday();
 
-        document.getElementById("checkout").min =
-            getToday();
+            checkinInput.min = today;
 
+            checkoutInput.min =
+                checkinInput.value &&
+                checkinInput.value > today
+                    ? checkinInput.value
+                    : today;
+        }
+
+        updateDateLimits();
+
+        checkinInput.addEventListener(
+            "change",
+            updateDateLimits
+        );
 
         // =====================================
         // FORM SUBMISSION
@@ -248,51 +186,41 @@
 
                 event.preventDefault();
 
-
-                // Collect booking information
-
+                // Collect booking details
                 const booking = {
+                    name: document.getElementById(
+                        "hotelName"
+                    ).value.trim(),
 
-                    name:
+                    email: document.getElementById(
+                        "hotelEmail"
+                    ).value.trim(),
+
+                    destination: document.getElementById(
+                        "hotelDestination"
+                    ).value,
+
+                    checkin: checkinInput.value,
+
+                    checkout: checkoutInput.value,
+
+                    guests: Number(
                         document.getElementById(
-                            "hotelName"
-                        ).value.trim(),
-
-                    email:
-                        document.getElementById(
-                            "hotelEmail"
-                        ).value.trim(),
-
-                    destination:
-                        document.getElementById(
-                            "hotelDestination"
-                        ).value,
-
-                    checkin:
-                        document.getElementById(
-                            "checkin"
-                        ).value,
-
-                    checkout:
-                        document.getElementById(
-                            "checkout"
-                        ).value,
-
-                    guests:
-                        Number(
-                            document.getElementById(
-                                "guests"
-                            ).value
-                        )
-
+                            "guests"
+                        ).value
+                    )
                 };
 
+                // Reset response appearance
+                hotelResponse.style.color = "";
+                hotelResponse.textContent = "";
 
                 // =====================================
                 // VALIDATE BOOKING
                 // =====================================
 
                 if (booking.checkin < getToday()) {
+                    hotelResponse.style.color = "red";
 
                     hotelResponse.textContent =
                         "Check-in date cannot be in the past.";
@@ -300,10 +228,8 @@
                     return;
                 }
 
-
-                if (
-                    booking.checkout <= booking.checkin
-                ) {
+                if (booking.checkout <= booking.checkin) {
+                    hotelResponse.style.color = "red";
 
                     hotelResponse.textContent =
                         "Check-out must be after check-in.";
@@ -311,19 +237,18 @@
                     return;
                 }
 
-
                 if (
                     !Number.isInteger(booking.guests) ||
                     booking.guests < 1 ||
                     booking.guests > 30
                 ) {
+                    hotelResponse.style.color = "red";
 
                     hotelResponse.textContent =
                         "Guests must be between 1 and 30.";
 
                     return;
                 }
-
 
                 // =====================================
                 // SEND BOOKING TO BACKEND
@@ -334,30 +259,19 @@
 
                 submitButton.disabled = true;
 
-
                 try {
-
                     const response = await fetch(
-
                         API_URL + "/api/hotel-booking",
-
                         {
-
                             method: "POST",
 
                             headers: {
-
-                                "Content-Type":
-                                    "application/json"
-
+                                "Content-Type": "application/json"
                             },
 
                             body: JSON.stringify(booking)
-
                         }
-
                     );
-
 
                     // =====================================
                     // READ SERVER RESPONSE
@@ -366,10 +280,9 @@
                     const responseText =
                         await response.text();
 
-
                     console.log(
-                        "API URL:",
-                        API_URL
+                        "Request URL:",
+                        API_URL + "/api/hotel-booking"
                     );
 
                     console.log(
@@ -377,30 +290,20 @@
                         response.status
                     );
 
-
                     let result;
 
-
                     try {
-
-                        result = JSON.parse(
-                            responseText
-                        );
-
+                        result = JSON.parse(responseText);
                     } catch (error) {
-
                         throw new Error(
                             "Server did not return valid JSON. " +
-                            "Check your backend API URL. " +
-                            "HTTP Status: " +
-                            response.status
+                            "HTTP Status: " + response.status +
+                            ". Check whether the correct backend is running."
                         );
-
                     }
 
-
                     // =====================================
-                    // CHECK BOOKING RESULT
+                    // CHECK RESPONSE
                     // =====================================
 
                     if (
@@ -408,56 +311,40 @@
                         !result ||
                         result.success !== true
                     ) {
-
                         throw new Error(
                             result?.message ||
                             "Unable to save hotel booking."
                         );
-
                     }
 
+                    // =====================================
+                    // BOOKING SUCCESS
+                    // =====================================
 
-                    // =====================================
-                    // SUCCESS MESSAGE
-                    // =====================================
+                    hotelResponse.style.color = "green";
 
                     hotelResponse.textContent =
                         result.message ||
                         "Hotel booking request saved successfully!";
 
-
-                    hotelResponse.style.color =
-                        "green";
-
-
-                    // Clear form
-
                     hotelForm.reset();
-
+                    updateDateLimits();
 
                 } catch (error) {
-
                     console.error(
                         "Hotel booking error:",
                         error
                     );
 
-
-                    hotelResponse.style.color =
-                        "red";
-
+                    hotelResponse.style.color = "red";
 
                     hotelResponse.textContent =
                         "Booking request was not saved. " +
                         error.message;
 
-
                 } finally {
-
                     submitButton.disabled = false;
-
                 }
-
             }
         );
 
