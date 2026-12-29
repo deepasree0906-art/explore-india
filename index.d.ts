@@ -1,3 +1,5 @@
-declare function hasNativeSymbols(): boolean;
+declare function getProto<O extends object>(object: O): object | null;
 
-export = hasNativeSymbols;
+declare const x: typeof getProto | null;
+
+export = x;
