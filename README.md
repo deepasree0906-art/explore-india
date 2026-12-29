@@ -1,25 +1,148 @@
-# Migration notes for `@supabase/auth-js`
+<br />
+<p align="center">
+  <a href="https://supabase.io">
+        <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/supabase/supabase/master/packages/common/assets/images/supabase-logo-wordmark--dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/supabase/supabase/master/packages/common/assets/images/supabase-logo-wordmark--light.svg">
+      <img alt="Supabase Logo" width="300" src="https://raw.githubusercontent.com/supabase/supabase/master/packages/common/assets/images/logo-preview.jpg">
+    </picture>
+  </a>
 
-Each file in this directory describes one migration theme — what changed in `@supabase/auth-js`, who is affected, and what callers need to do.
+  <h1 align="center">Supabase Functions JS SDK</h1>
 
-Files are shipped with the npm package, so the migration notes you see here are pinned to the version of `@supabase/auth-js` you have installed. Upgrading the package brings the relevant migration notes along with it.
+  <h3 align="center">JavaScript SDK to interact with Supabase Edge Functions.</h3>
 
-## How agents should use this directory
+  <p align="center">
+    <a href="https://supabase.com/docs/guides/functions">Guides</a>
+    ·
+    <a href="https://supabase.com/docs/reference/javascript/functions-invoke">Reference Docs</a>
+    ·
+    <a href="https://supabase.github.io/supabase-js/functions-js/v2/spec.json">TypeDoc</a>
+  </p>
+</p>
 
-When helping a developer upgrade `@supabase/auth-js`:
+<div align="center">
 
-1. Read the migration files in `node_modules/@supabase/auth-js/migrations/` for the version they have installed.
-2. Cross-reference against the version they are upgrading to.
-3. Apply the migration steps described in each relevant file.
+[![Build](https://github.com/supabase/supabase-js/workflows/CI/badge.svg)](https://github.com/supabase/supabase-js/actions?query=branch%3Amaster)
+[![Package](https://img.shields.io/npm/v/@supabase/functions-js)](https://www.npmjs.com/package/@supabase/functions-js)
+[![License: MIT](https://img.shields.io/npm/l/@supabase/supabase-js)](#license)
+[![pkg.pr.new](https://pkg.pr.new/badge/supabase/functions-js)](https://pkg.pr.new/~/supabase/functions-js)
 
-## How humans should use this directory
+</div>
 
-Browse the files for the migration theme you care about. Each file is self-contained and explains its own scope, audience, and steps.
+## Requirements
 
-## File naming
+- **Node.js 22 or later** (Node.js 20 support dropped in v2.110.0)
+- For browser support, all modern browsers are supported
 
-One file per migration theme, named by topic rather than version (e.g. `<theme>.md`, kebab-case). A single version can ship multiple theme files; a single theme can span multiple versions. Each file documents its own `Since` / `Will require action by` version range internally.
+> ⚠️ **Node.js 18 Deprecation Notice**
+>
+> Node.js 18 reached end-of-life on April 30, 2025. As announced in [our deprecation notice](https://github.com/orgs/supabase/discussions/37217), support for Node.js 18 was dropped on October 31, 2025.
 
-## Cross-cutting migration notes
+> ⚠️ **Node.js 20 Deprecation Notice**
+>
+> Node.js 20 reached end-of-life on April 30, 2026. As announced in [our deprecation notice](https://github.com/orgs/supabase/discussions/45715), support for Node.js 20 was dropped in v2.110.0.
 
-Migrations that span multiple Supabase packages (e.g. Node.js version drops, monorepo restructures) live in [`docs/MIGRATION.md`](../../../../docs/MIGRATION.md) at the repository root, not here. This directory is scoped to `@supabase/auth-js` only.
+## Supabase Service Compatibility
+
+`@supabase/functions-js` only guarantees compatibility with the
+[latest Supabase Edge Runtime release](https://github.com/supabase/edge-runtime/releases).
+Older Supabase Edge Runtime releases are supported on a best-effort basis, but
+compatibility is not guaranteed.
+
+If you self-host the Supabase Edge Runtime, we recommend upgrading to the latest
+release when upgrading this SDK.
+
+## Quick Start
+
+### Installation
+
+```bash
+npm install @supabase/functions-js
+```
+
+### Usage
+
+```js
+import { FunctionsClient } from '@supabase/functions-js'
+
+const functionsUrl = 'https://<project_ref>.supabase.co/functions/v1'
+const publishableKey = '<publishable_key>'
+
+const functions = new FunctionsClient(functionsUrl, {
+  headers: {
+    Authorization: `Bearer ${publishableKey}`,
+  },
+})
+
+// Invoke a function
+const { data, error } = await functions.invoke('hello-world', {
+  body: { name: 'Functions' },
+})
+```
+
+## Development
+
+This package is part of the [Supabase JavaScript monorepo](https://github.com/supabase/supabase-js). To work on this package:
+
+### Building
+
+```bash
+# Complete build (from monorepo root)
+pnpm nx build functions-js
+
+# Build with watch mode for development
+pnpm nx build functions-js --watch
+
+# Individual build targets
+pnpm nx build:main functions-js    # CommonJS build (dist/main/)
+pnpm nx build:module functions-js  # ES Modules build (dist/module/)
+
+# Other useful commands
+pnpm nx clean functions-js         # Clean build artifacts
+pnpm nx typecheck functions-js     # TypeScript type checking
+pnpm nx docs functions-js          # Generate documentation
+```
+
+#### Build Outputs
+
+- **CommonJS (`dist/main/`)** - For Node.js environments
+- **ES Modules (`dist/module/`)** - For modern bundlers (Webpack, Vite, Rollup)
+- **TypeScript definitions (`dist/module/index.d.ts`)** - Type definitions for TypeScript projects
+
+### Testing
+
+**Docker Required** for relay tests. The functions-js tests use testcontainers to spin up a Deno relay server for testing Edge Function invocations.
+
+```bash
+# Run all tests (from monorepo root)
+pnpm nx test functions-js
+
+# Run tests with coverage report
+pnpm nx test functions-js --coverage
+
+# Run tests in watch mode during development
+pnpm nx test functions-js --watch
+
+# CI test command (runs with coverage)
+pnpm nx test:ci functions-js
+```
+
+#### Test Requirements
+
+- **Node.js 22+** - Required for testcontainers
+- **Docker** - Must be installed and running for relay tests
+- No Supabase instance needed - Tests use mocked services and testcontainers
+
+#### What Gets Tested
+
+- **Function invocation** - Testing the `invoke()` method with various options
+- **Relay functionality** - Using a containerized Deno relay to test real Edge Function scenarios
+- **Error handling** - Ensuring proper error responses and retries
+- **Request/response models** - Validating headers, body, and response formats
+
+### Contributing
+
+We welcome contributions! Please see our [Contributing Guide](../../../CONTRIBUTING.md) for details on how to get started.
+
+For major changes or if you're unsure about something, please open an issue first to discuss your proposed changes.
