@@ -1,6 +1,3 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.postgresChangesFilter = exports.RealtimePostgresFilterBuilder = void 0;
 // Reserved characters that force PostgREST-style quoting: `[,()]` (which the
 // server reads as condition/list delimiters) plus `"`/`\` (escaped inside quotes).
 const PostgrestReservedCharsRegexp = /[,()"\\]/;
@@ -55,7 +52,7 @@ const serialize = (operator, value) => {
  *   filter: postgresChangesFilter().eq('id', 1).lt('age', 30), // → 'id=eq.1,age=lt.30'
  * }, (payload) => { ... })
  */
-class RealtimePostgresFilterBuilder {
+export class RealtimePostgresFilterBuilder {
     constructor() {
         this.filters = [];
     }
@@ -145,7 +142,6 @@ class RealtimePostgresFilterBuilder {
         return this.build();
     }
 }
-exports.RealtimePostgresFilterBuilder = RealtimePostgresFilterBuilder;
 /**
  * Create a {@link RealtimePostgresFilterBuilder} for composing a Postgres
  * Changes `filter`. Conditions are combined with `AND`.
@@ -160,6 +156,5 @@ exports.RealtimePostgresFilterBuilder = RealtimePostgresFilterBuilder;
  *   filter: postgresChangesFilter().gt('amount', 100).eq('status', 'open'),
  * }, (payload) => { ... })
  */
-const postgresChangesFilter = () => new RealtimePostgresFilterBuilder();
-exports.postgresChangesFilter = postgresChangesFilter;
+export const postgresChangesFilter = () => new RealtimePostgresFilterBuilder();
 //# sourceMappingURL=RealtimePostgresFilterBuilder.js.map

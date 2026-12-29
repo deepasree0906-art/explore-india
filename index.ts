@@ -1,36 +1,19 @@
-import PostgrestClient from './PostgrestClient'
-import PostgrestQueryBuilder from './PostgrestQueryBuilder'
-import PostgrestFilterBuilder from './PostgrestFilterBuilder'
-import PostgrestTransformBuilder from './PostgrestTransformBuilder'
-import PostgrestBuilder from './PostgrestBuilder'
-import PostgrestError from './PostgrestError'
+export { StorageClient } from './StorageClient'
+export type { StorageClientOptions } from './StorageClient'
+export { default as StorageAnalyticsClient } from './packages/StorageAnalyticsClient'
 
+// Vector Storage
 export {
-  PostgrestClient,
-  PostgrestQueryBuilder,
-  PostgrestFilterBuilder,
-  PostgrestTransformBuilder,
-  PostgrestBuilder,
-  PostgrestError,
-}
-export default {
-  PostgrestClient,
-  PostgrestQueryBuilder,
-  PostgrestFilterBuilder,
-  PostgrestTransformBuilder,
-  PostgrestBuilder,
-  PostgrestError,
-}
-export type {
-  PostgrestResponse,
-  PostgrestResponseFailure,
-  PostgrestResponseSuccess,
-  PostgrestSingleResponse,
-  PostgrestMaybeSingleResponse,
-  PostgrestOpenApiSpec,
-  PostgrestQueryBuilderOptions,
-} from './types/types'
-export type { ClientServerOptions as PostgrestClientOptions } from './types/common/common'
-// https://github.com/supabase/postgrest-js/issues/551
-// To be replaced with a helper type that only uses public types
-export type { GetResult as UnstableGetResult } from './select-query-parser/result'
+  StorageVectorsClient,
+  VectorBucketScope,
+  VectorIndexScope,
+} from './packages/StorageVectorsClient'
+export type { StorageVectorsClientOptions } from './packages/StorageVectorsClient'
+export { default as VectorBucketApi } from './packages/VectorBucketApi'
+export { default as VectorDataApi } from './packages/VectorDataApi'
+export { default as VectorIndexApi } from './packages/VectorIndexApi'
+export type { CreateIndexOptions } from './packages/VectorIndexApi'
+
+// Types and Errors
+export * from './lib/types'
+export * from './lib/common/errors'

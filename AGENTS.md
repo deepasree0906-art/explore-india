@@ -1,6 +1,6 @@
-# Agent instructions for `@supabase/postgrest-js`
+# Agent instructions for `@supabase/storage-js`
 
-Isomorphic PostgREST client for database operations (select, insert, update, upsert, delete, filters, RPC).
+Isomorphic storage client for Supabase. Handles bucket and object operations: upload, download, list, signed URLs, transformations.
 
 When helping a user work with this package:
 

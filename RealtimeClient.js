@@ -1,12 +1,9 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-const tslib_1 = require("tslib");
-const websocket_factory_1 = tslib_1.__importDefault(require("./lib/websocket-factory"));
-const constants_1 = require("./lib/constants");
-const serializer_1 = tslib_1.__importDefault(require("./lib/serializer"));
-const transformers_1 = require("./lib/transformers");
-const RealtimeChannel_1 = tslib_1.__importDefault(require("./RealtimeChannel"));
-const socketAdapter_1 = tslib_1.__importDefault(require("./phoenix/socketAdapter"));
+import WebSocketFactory from './lib/websocket-factory';
+import { CHANNEL_EVENTS, CONNECTION_STATE, DEFAULT_VERSION, DEFAULT_TIMEOUT, DEFAULT_VSN, VSN_1_0_0, VSN_2_0_0, } from './lib/constants';
+import Serializer from './lib/serializer';
+import { httpEndpointURL } from './lib/transformers';
+import RealtimeChannel from './RealtimeChannel';
+import SocketAdapter from './phoenix/socketAdapter';
 // Connection-related constants
 const CONNECTION_TIMEOUTS = {
     HEARTBEAT_INTERVAL: 25000,
@@ -56,7 +53,7 @@ const WORKER_SCRIPT = `
       setInterval(() => postMessage({ event: "keepAlive" }), e.data.interval);
     }
   });`;
-class RealtimeClient {
+export default class RealtimeClient {
     get endPoint() {
         return this.socketAdapter.endPoint;
     }
@@ -158,7 +155,7 @@ class RealtimeClient {
         this.headers = {};
         this.params = {};
         this.ref = 0;
-        this.serializer = new serializer_1.default();
+        this.serializer = new Serializer();
         this._manuallySetToken = false;
         this._authPromise = null;
         this._authGeneration = 0;
@@ -183,8 +180,8 @@ class RealtimeClient {
         }
         this.apiKey = options.params.apikey;
         const socketAdapterOptions = this._initializeOptions(options);
-        this.socketAdapter = new socketAdapter_1.default(endPoint, socketAdapterOptions);
-        this.httpEndpoint = (0, transformers_1.httpEndpointURL)(endPoint);
+        this.socketAdapter = new SocketAdapter(endPoint, socketAdapterOptions);
+        this.httpEndpoint = httpEndpointURL(endPoint);
         this.fetch = this._resolveFetch(options === null || options === void 0 ? void 0 : options.fetch);
     }
     /**
@@ -300,7 +297,7 @@ class RealtimeClient {
      * @category Realtime
      */
     connectionState() {
-        return this.socketAdapter.connectionState() || constants_1.CONNECTION_STATE.closed;
+        return this.socketAdapter.connectionState() || CONNECTION_STATE.closed;
     }
     /**
      * Returns `true` is the connection is open.
@@ -339,7 +336,7 @@ class RealtimeClient {
         const realtimeTopic = `realtime:${topic}`;
         const exists = this.getChannels().find((c) => c.topic === realtimeTopic);
         if (!exists) {
-            const chan = new RealtimeChannel_1.default(`realtime:${topic}`, params, this);
+            const chan = new RealtimeChannel(`realtime:${topic}`, params, this);
             this._cancelPendingDisconnect();
             this.channels.push(chan);
             return chan;
@@ -517,11 +514,11 @@ class RealtimeClient {
             this.channels.forEach((channel) => {
                 const payload = {
                     access_token: tokenToSend,
-                    version: constants_1.DEFAULT_VERSION,
+                    version: DEFAULT_VERSION,
                 };
                 channel.updateJoinPayload(payload);
                 if (channel.joinedOnce && channel.channelAdapter.isJoined()) {
-                    channel.channelAdapter.push(constants_1.CHANNEL_EVENTS.access_token, {
+                    channel.channelAdapter.push(CHANNEL_EVENTS.access_token, {
                         access_token: tokenToSend,
                     });
                 }
@@ -647,13 +644,13 @@ class RealtimeClient {
         this.worker = (_a = options === null || options === void 0 ? void 0 : options.worker) !== null && _a !== void 0 ? _a : false;
         this.accessToken = (_b = options === null || options === void 0 ? void 0 : options.accessToken) !== null && _b !== void 0 ? _b : null;
         const result = {};
-        result.timeout = (_c = options === null || options === void 0 ? void 0 : options.timeout) !== null && _c !== void 0 ? _c : constants_1.DEFAULT_TIMEOUT;
+        result.timeout = (_c = options === null || options === void 0 ? void 0 : options.timeout) !== null && _c !== void 0 ? _c : DEFAULT_TIMEOUT;
         result.heartbeatIntervalMs =
             (_d = options === null || options === void 0 ? void 0 : options.heartbeatIntervalMs) !== null && _d !== void 0 ? _d : CONNECTION_TIMEOUTS.HEARTBEAT_INTERVAL;
         this._disconnectOnEmptyChannelsAfterMs =
             (_e = options === null || options === void 0 ? void 0 : options.disconnectOnEmptyChannelsAfterMs) !== null && _e !== void 0 ? _e : 2 * ((_f = options === null || options === void 0 ? void 0 : options.heartbeatIntervalMs) !== null && _f !== void 0 ? _f : CONNECTION_TIMEOUTS.HEARTBEAT_INTERVAL);
         // @ts-ignore - mismatch between phoenix and supabase
-        result.transport = (_g = options === null || options === void 0 ? void 0 : options.transport) !== null && _g !== void 0 ? _g : websocket_factory_1.default.getWebSocketConstructor();
+        result.transport = (_g = options === null || options === void 0 ? void 0 : options.transport) !== null && _g !== void 0 ? _g : WebSocketFactory.getWebSocketConstructor();
         result.params = options === null || options === void 0 ? void 0 : options.params;
         result.logger = options === null || options === void 0 ? void 0 : options.logger;
         result.heartbeatCallback = this._wrapHeartbeatCallback(options === null || options === void 0 ? void 0 : options.heartbeatCallback);
@@ -664,9 +661,9 @@ class RealtimeClient {
             });
         let defaultEncode;
         let defaultDecode;
-        const vsn = (_k = options === null || options === void 0 ? void 0 : options.vsn) !== null && _k !== void 0 ? _k : constants_1.DEFAULT_VSN;
+        const vsn = (_k = options === null || options === void 0 ? void 0 : options.vsn) !== null && _k !== void 0 ? _k : DEFAULT_VSN;
         switch (vsn) {
-            case constants_1.VSN_1_0_0:
+            case VSN_1_0_0:
                 defaultEncode = (payload, callback) => {
                     return callback(JSON.stringify(payload));
                 };
@@ -674,7 +671,7 @@ class RealtimeClient {
                     return callback(JSON.parse(payload));
                 };
                 break;
-            case constants_1.VSN_2_0_0:
+            case VSN_2_0_0:
                 defaultEncode = this.serializer.encode.bind(this.serializer);
                 defaultDecode = this.serializer.decode.bind(this.serializer);
                 break;
@@ -707,5 +704,4 @@ class RealtimeClient {
         }
     }
 }
-exports.default = RealtimeClient;
 //# sourceMappingURL=RealtimeClient.js.map

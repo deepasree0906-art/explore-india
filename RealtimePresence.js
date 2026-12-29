@@ -1,19 +1,15 @@
-"use strict";
 /*
   This file draws heavily from https://github.com/phoenixframework/phoenix/blob/d344ec0a732ab4ee204215b31de69cf4be72e3bf/assets/js/phoenix/presence.js
   License: https://github.com/phoenixframework/phoenix/blob/d344ec0a732ab4ee204215b31de69cf4be72e3bf/LICENSE.md
 */
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.REALTIME_PRESENCE_LISTEN_EVENTS = void 0;
-const tslib_1 = require("tslib");
-const presenceAdapter_1 = tslib_1.__importDefault(require("./phoenix/presenceAdapter"));
-var REALTIME_PRESENCE_LISTEN_EVENTS;
+import PresenceAdapter from './phoenix/presenceAdapter';
+export var REALTIME_PRESENCE_LISTEN_EVENTS;
 (function (REALTIME_PRESENCE_LISTEN_EVENTS) {
     REALTIME_PRESENCE_LISTEN_EVENTS["SYNC"] = "sync";
     REALTIME_PRESENCE_LISTEN_EVENTS["JOIN"] = "join";
     REALTIME_PRESENCE_LISTEN_EVENTS["LEAVE"] = "leave";
-})(REALTIME_PRESENCE_LISTEN_EVENTS || (exports.REALTIME_PRESENCE_LISTEN_EVENTS = REALTIME_PRESENCE_LISTEN_EVENTS = {}));
-class RealtimePresence {
+})(REALTIME_PRESENCE_LISTEN_EVENTS || (REALTIME_PRESENCE_LISTEN_EVENTS = {}));
+export default class RealtimePresence {
     get state() {
         return this.presenceAdapter.state;
     }
@@ -36,8 +32,7 @@ class RealtimePresence {
      */
     constructor(channel, opts) {
         this.channel = channel;
-        this.presenceAdapter = new presenceAdapter_1.default(this.channel.channelAdapter, opts);
+        this.presenceAdapter = new PresenceAdapter(this.channel.channelAdapter, opts);
     }
 }
-exports.default = RealtimePresence;
 //# sourceMappingURL=RealtimePresence.js.map

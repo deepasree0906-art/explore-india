@@ -1,63 +1,31 @@
-import { API_VERSIONS, API_VERSION_HEADER_NAME } from './constants'
-import { expiresAt, looksLikeFetchResponse, parseResponseAPIVersion } from './helpers'
-import {
-  AuthResponse,
-  AuthResponsePassword,
-  Session,
-  SSOResponse,
-  GenerateLinkProperties,
-  GenerateLinkResponse,
-  User,
-  UserResponse,
-  WeakPassword,
-} from './types'
-import {
-  AuthApiError,
-  AuthRetryableFetchError,
-  AuthWeakPasswordError,
-  AuthUnknownError,
-  AuthSessionMissingError,
-} from './errors'
+import { StorageApiError, StorageError, StorageUnknownError, ErrorNamespace } from './errors'
+import { setHeader } from './headers'
+import { isPlainObject, resolveResponse } from './helpers'
+import { FetchParameters } from '../types'
 
 export type Fetch = typeof fetch
 
-/** Raw session data from GoTrue server response. */
-interface GoTrueSessionData {
-  access_token?: string
-  refresh_token?: string
-  expires_in?: number
-  expires_at?: number
-  user?: User
-  [key: string]: any // server returns additional fields (token_type, provider_token, etc.) copied into Session
-}
-
-/** Raw session data that includes weak password info (password sign-in endpoints). */
-interface GoTrueSessionPasswordData extends GoTrueSessionData {
-  weak_password?: WeakPassword
-}
-
-/** Raw user data — either `{ user: User }` or the User object itself. */
-interface GoTrueUserData {
-  user?: User
-  [key: string]: any // data may BE the User directly (fallback path)
-}
-
-/** Raw generate-link data — link properties + User fields flattened into one object. */
-type GoTrueGenerateLinkData = GenerateLinkProperties & Record<string, any>
-
+/**
+ * Options for fetch requests
+ */
 export interface FetchOptions {
   headers?: {
     [key: string]: string
   }
+  duplex?: string
   noResolveJson?: boolean
 }
 
-export interface FetchParameters {
-  signal?: AbortSignal
-}
+/**
+ * HTTP methods supported by the API
+ */
+export type RequestMethodType = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'HEAD'
 
-export type RequestMethodType = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
-
+/**
+ * Extracts error message from various error response formats
+ * @param err - Error object from API
+ * @returns Human-readable error message
+ */
 const _getErrorMessage = (err: unknown): string => {
   if (typeof err === 'object' && err !== null) {
     const e = err as Record<string, unknown>
@@ -65,86 +33,72 @@ const _getErrorMessage = (err: unknown): string => {
     if (typeof e.message === 'string') return e.message
     if (typeof e.error_description === 'string') return e.error_description
     if (typeof e.error === 'string') return e.error
+    if (typeof e.error === 'object' && e.error !== null) {
+      const nested = e.error as Record<string, unknown>
+      if (typeof nested.message === 'string') return nested.message
+    }
   }
   return JSON.stringify(err)
 }
 
-// 500, 501, 502, 503, 504: Standard server/gateway errors
-// 520-529, 530: Cloudflare-specific error codes (web server down, connection timed out, etc.)
-// These are infrastructure errors and should not cause session invalidation.
-const NETWORK_ERROR_CODES = [
-  500, 501, 502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527, 528, 529, 530,
-]
+/**
+ * Handles fetch errors and converts them to Storage error types
+ * @param error - The error caught from fetch
+ * @param reject - Promise rejection function
+ * @param options - Fetch options that may affect error handling
+ * @param namespace - Error namespace ('storage' or 'vectors')
+ */
+const handleError = async (
+  error: unknown,
+  reject: (reason: StorageError) => void,
+  options: FetchOptions | undefined,
+  namespace: ErrorNamespace
+) => {
+  // Structural detection of json() method, present in all Response implementations
+  // (native, node-fetch, cross-fetch, undici) and absent from standard Error objects.
+  // Checking 'ok' or 'status' via `in` is unreliable across fetch polyfills/realms.
+  const isResponseLike =
+    error !== null &&
+    typeof error === 'object' &&
+    'json' in error &&
+    typeof (error as Record<string, unknown>).json === 'function'
 
-export async function handleError(error: unknown) {
-  if (!looksLikeFetchResponse(error)) {
-    throw new AuthRetryableFetchError(_getErrorMessage(error), 0)
-  }
-
-  let data: any
-  try {
-    data = await error.json()
-  } catch (e) {
-    if (NETWORK_ERROR_CODES.includes(error.status)) {
-      // statusText can be empty — HTTP/2 has no reason phrase
-      throw new AuthRetryableFetchError(error.statusText || `HTTP ${error.status}`, error.status)
+  if (isResponseLike) {
+    const responseError = error as Response
+    // Defensive coercion: some fetch polyfills have historically returned status as a string.
+    let status = parseInt(String(responseError.status), 10)
+    if (!Number.isFinite(status)) {
+      status = 500
     }
-    throw new AuthUnknownError(_getErrorMessage(e), e)
-  }
 
-  if (NETWORK_ERROR_CODES.includes(error.status)) {
-    // status in 500...599 range - server had an error, request might be retryed.
-    throw new AuthRetryableFetchError(_getErrorMessage(data), error.status)
-  }
-
-  let errorCode: string | undefined = undefined
-
-  const responseAPIVersion = parseResponseAPIVersion(error)
-  if (
-    responseAPIVersion &&
-    responseAPIVersion.getTime() >= API_VERSIONS['2024-01-01'].timestamp &&
-    typeof data === 'object' &&
-    data &&
-    typeof data.code === 'string'
-  ) {
-    errorCode = data.code
-  } else if (typeof data === 'object' && data && typeof data.error_code === 'string') {
-    errorCode = data.error_code
-  }
-
-  if (!errorCode) {
-    // Legacy support for weak password errors, when there were no error codes
-    if (
-      typeof data === 'object' &&
-      data &&
-      typeof data.weak_password === 'object' &&
-      data.weak_password &&
-      Array.isArray(data.weak_password.reasons) &&
-      data.weak_password.reasons.length &&
-      data.weak_password.reasons.reduce((a: boolean, i: any) => a && typeof i === 'string', true)
-    ) {
-      throw new AuthWeakPasswordError(
-        _getErrorMessage(data),
-        error.status,
-        data.weak_password.reasons
+    responseError
+      .json()
+      .then(
+        (err: { statusCode?: string; code?: string; error?: string; message?: string } | null) => {
+          const statusCode = err?.statusCode || err?.code || status + ''
+          reject(
+            new StorageApiError(_getErrorMessage(err), status, statusCode, namespace, err?.code)
+          )
+        }
       )
-    }
-  } else if (errorCode === 'weak_password') {
-    throw new AuthWeakPasswordError(
-      _getErrorMessage(data),
-      error.status,
-      data.weak_password?.reasons || []
-    )
-  } else if (errorCode === 'session_not_found') {
-    // The `session_id` inside the JWT does not correspond to a row in the
-    // `sessions` table. This usually means the user has signed out, has been
-    // deleted, or their session has somehow been terminated.
-    throw new AuthSessionMissingError()
+      .catch(() => {
+        const statusCode = status + ''
+        const message = responseError.statusText || `HTTP ${status} error`
+        reject(new StorageApiError(message, status, statusCode, namespace))
+      })
+  } else {
+    reject(new StorageUnknownError(_getErrorMessage(error), error, namespace))
   }
-
-  throw new AuthApiError(_getErrorMessage(data), error.status || 500, errorCode)
 }
 
+/**
+ * Builds request parameters for fetch calls
+ * @param method - HTTP method
+ * @param options - Custom fetch options
+ * @param parameters - Additional fetch parameters like AbortSignal
+ * @param body - Request body (will be JSON stringified if plain object)
+ * @returns Complete fetch request parameters
+ */
 const _getRequestParams = (
   method: RequestMethodType,
   options?: FetchOptions,
@@ -153,177 +107,199 @@ const _getRequestParams = (
 ) => {
   const params: { [k: string]: any } = { method, headers: options?.headers || {} }
 
-  if (method === 'GET') {
-    return params
+  if (method === 'GET' || method === 'HEAD' || !body) {
+    return { ...params, ...parameters }
   }
 
-  params.headers = { 'Content-Type': 'application/json;charset=UTF-8', ...options?.headers }
-  params.body = JSON.stringify(body)
+  if (isPlainObject(body)) {
+    const headers = options?.headers || {}
+    let contentType: string | undefined
+
+    for (const [key, value] of Object.entries(headers)) {
+      if (key.toLowerCase() === 'content-type') {
+        contentType = value
+      }
+    }
+
+    params.headers = setHeader(headers, 'Content-Type', contentType ?? 'application/json')
+    params.body = JSON.stringify(body)
+  } else {
+    params.body = body
+  }
+
+  if (options?.duplex) {
+    params.duplex = options.duplex
+  }
+
   return { ...params, ...parameters }
 }
 
-interface GotrueRequestOptions extends FetchOptions {
-  jwt?: string
-  redirectTo?: string
-  body?: object
-  query?: { [key: string]: string }
-  /**
-   * Function that transforms api response from gotrue into a desirable / standardised format
-   */
-  xform?: (data: any) => any
-}
-
-export async function _request(
-  fetcher: Fetch,
-  method: RequestMethodType,
-  url: string,
-  options?: GotrueRequestOptions
-) {
-  const headers = {
-    ...options?.headers,
-  }
-
-  if (!headers[API_VERSION_HEADER_NAME]) {
-    headers[API_VERSION_HEADER_NAME] = API_VERSIONS['2024-01-01'].name
-  }
-
-  if (options?.jwt) {
-    headers['Authorization'] = `Bearer ${options.jwt}`
-  }
-
-  const qs = options?.query ?? {}
-  if (options?.redirectTo) {
-    qs['redirect_to'] = options.redirectTo
-  }
-
-  const queryString = Object.keys(qs).length ? '?' + new URLSearchParams(qs).toString() : ''
-  const data = await _handleRequest(
-    fetcher,
-    method,
-    url + queryString,
-    {
-      headers,
-      noResolveJson: options?.noResolveJson,
-    },
-    {},
-    options?.body
-  )
-  return options?.xform ? options?.xform(data) : { data: { ...data }, error: null }
-}
-
+/**
+ * Internal request handler that wraps fetch with error handling
+ * @param fetcher - Fetch function to use
+ * @param method - HTTP method
+ * @param url - Request URL
+ * @param options - Custom fetch options
+ * @param parameters - Additional fetch parameters
+ * @param body - Request body
+ * @param namespace - Error namespace ('storage' or 'vectors')
+ * @returns Promise with parsed response or error
+ */
 async function _handleRequest(
   fetcher: Fetch,
   method: RequestMethodType,
   url: string,
-  options?: FetchOptions,
-  parameters?: FetchParameters,
-  body?: object
+  options: FetchOptions | undefined,
+  parameters: FetchParameters | undefined,
+  body: object | undefined,
+  namespace: ErrorNamespace
 ): Promise<any> {
-  const requestParams = _getRequestParams(method, options, parameters, body)
+  return new Promise((resolve, reject) => {
+    fetcher(url, _getRequestParams(method, options, parameters, body))
+      .then((result) => {
+        if (!result.ok) throw result
+        if (options?.noResolveJson) return result
 
-  let result: Response
+        // AWS S3 Vectors API returns 200 OK with content-length: 0 for successful mutations
+        // (putVectors, deleteVectors) instead of 204 or JSON response. This is AWS's design choice
+        // for performance optimization of bulk operations (up to 500 vectors per request).
+        // We handle this to prevent "Unexpected end of JSON input" errors when calling result.json()
+        if (namespace === 'vectors') {
+          const contentType = result.headers.get('content-type')
+          const contentLength = result.headers.get('content-length')
 
-  try {
-    result = await fetcher(url, {
-      ...requestParams,
-    })
-  } catch (e) {
-    // fetch failed (network / CORS / aborted request) — surfaced to the
-    // caller as a retryable error below. Deliberately not logged here: an
-    // aborted in-flight request (e.g. a superseded page navigation) is a
-    // transient condition, and logging the raw error pollutes the console.
-    throw new AuthRetryableFetchError(_getErrorMessage(e), 0)
-  }
+          // Return empty object for explicitly empty responses
+          if (contentLength === '0' || result.status === 204) {
+            return {}
+          }
 
-  if (!result.ok) {
-    await handleError(result)
-  }
+          // Return empty object if no JSON content type
+          if (!contentType || !contentType.includes('application/json')) {
+            return {}
+          }
+        }
 
-  if (options?.noResolveJson) {
-    return result
-  }
-
-  try {
-    return await result.json()
-  } catch (e) {
-    await handleError(e)
-  }
-}
-
-export function _sessionResponse(data: GoTrueSessionData): AuthResponse {
-  let session = null
-  if (hasSession(data)) {
-    session = { ...data } as Session
-
-    if (!data.expires_at) {
-      session.expires_at = expiresAt(data.expires_in!)
-    }
-  }
-
-  // Some /verify responses (e.g. secure email_change first-confirmation) return
-  // only `{ msg, code }` with no user and no session. Treat those as null user.
-  const user: User | null = data.user ?? (typeof data?.id === 'string' ? (data as User) : null)
-  return { data: { session, user }, error: null }
-}
-
-export function _sessionResponsePassword(data: GoTrueSessionPasswordData): AuthResponsePassword {
-  const response = _sessionResponse(data) as AuthResponsePassword
-
-  if (
-    !response.error &&
-    data.weak_password &&
-    typeof data.weak_password === 'object' &&
-    Array.isArray(data.weak_password.reasons) &&
-    data.weak_password.reasons.length &&
-    data.weak_password.message &&
-    typeof data.weak_password.message === 'string' &&
-    data.weak_password.reasons.reduce((a: boolean, i: unknown) => a && typeof i === 'string', true)
-  ) {
-    response.data.weak_password = data.weak_password
-  }
-
-  return response
-}
-
-export function _userResponse(data: GoTrueUserData): UserResponse {
-  const user: User = data.user ?? (data as User)
-  return { data: { user }, error: null }
-}
-
-export function _ssoResponse(data: Record<string, any>): SSOResponse {
-  return { data, error: null } as SSOResponse
-}
-
-export function _generateLinkResponse(data: GoTrueGenerateLinkData): GenerateLinkResponse {
-  const { action_link, email_otp, hashed_token, redirect_to, verification_type, ...rest } = data
-
-  const properties: GenerateLinkProperties = {
-    action_link,
-    email_otp,
-    hashed_token,
-    redirect_to,
-    verification_type,
-  }
-
-  const user = { ...rest } as User
-  return {
-    data: {
-      properties,
-      user,
-    },
-    error: null,
-  }
-}
-
-export function _noResolveJsonResponse(data: Response): Response {
-  return data
+        return result.json()
+      })
+      .then((data) => resolve(data))
+      .catch((error) => handleError(error, reject, options, namespace))
+  })
 }
 
 /**
- * hasSession checks if the response object contains a valid session
- * @param data A response object
- * @returns true if a session is in the response
+ * Creates a fetch API with the specified namespace
+ * @param namespace - Error namespace ('storage' or 'vectors')
+ * @returns Object with HTTP method functions
  */
-function hasSession(data: GoTrueSessionData): boolean {
-  return !!data.access_token && !!data.refresh_token && !!data.expires_in
+export function createFetchApi(namespace: ErrorNamespace = 'storage') {
+  return {
+    /**
+     * Performs a GET request
+     * @param fetcher - Fetch function to use
+     * @param url - Request URL
+     * @param options - Custom fetch options
+     * @param parameters - Additional fetch parameters
+     * @returns Promise with parsed response
+     */
+    get: async (
+      fetcher: Fetch,
+      url: string,
+      options?: FetchOptions,
+      parameters?: FetchParameters
+    ): Promise<any> => {
+      return _handleRequest(fetcher, 'GET', url, options, parameters, undefined, namespace)
+    },
+
+    /**
+     * Performs a POST request
+     * @param fetcher - Fetch function to use
+     * @param url - Request URL
+     * @param body - Request body to be JSON stringified
+     * @param options - Custom fetch options
+     * @param parameters - Additional fetch parameters
+     * @returns Promise with parsed response
+     */
+    post: async (
+      fetcher: Fetch,
+      url: string,
+      body: object,
+      options?: FetchOptions,
+      parameters?: FetchParameters
+    ): Promise<any> => {
+      return _handleRequest(fetcher, 'POST', url, options, parameters, body, namespace)
+    },
+
+    /**
+     * Performs a PUT request
+     * @param fetcher - Fetch function to use
+     * @param url - Request URL
+     * @param body - Request body to be JSON stringified
+     * @param options - Custom fetch options
+     * @param parameters - Additional fetch parameters
+     * @returns Promise with parsed response
+     */
+    put: async (
+      fetcher: Fetch,
+      url: string,
+      body: object,
+      options?: FetchOptions,
+      parameters?: FetchParameters
+    ): Promise<any> => {
+      return _handleRequest(fetcher, 'PUT', url, options, parameters, body, namespace)
+    },
+
+    /**
+     * Performs a HEAD request
+     * @param fetcher - Fetch function to use
+     * @param url - Request URL
+     * @param options - Custom fetch options
+     * @param parameters - Additional fetch parameters
+     * @returns Promise with Response object (not JSON parsed)
+     */
+    head: async (
+      fetcher: Fetch,
+      url: string,
+      options?: FetchOptions,
+      parameters?: FetchParameters
+    ): Promise<any> => {
+      return _handleRequest(
+        fetcher,
+        'HEAD',
+        url,
+        {
+          ...options,
+          noResolveJson: true,
+        },
+        parameters,
+        undefined,
+        namespace
+      )
+    },
+
+    /**
+     * Performs a DELETE request
+     * @param fetcher - Fetch function to use
+     * @param url - Request URL
+     * @param body - Request body to be JSON stringified
+     * @param options - Custom fetch options
+     * @param parameters - Additional fetch parameters
+     * @returns Promise with parsed response
+     */
+    remove: async (
+      fetcher: Fetch,
+      url: string,
+      body: object,
+      options?: FetchOptions,
+      parameters?: FetchParameters
+    ): Promise<any> => {
+      return _handleRequest(fetcher, 'DELETE', url, options, parameters, body, namespace)
+    },
+  }
 }
+
+// Default exports for backward compatibility with 'storage' namespace
+const defaultApi = createFetchApi('storage')
+export const { get, post, put, head, remove } = defaultApi
+
+// Vectors API with 'vectors' namespace for proper error handling
+export const vectorsApi = createFetchApi('vectors')

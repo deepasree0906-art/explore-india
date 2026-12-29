@@ -1,45 +1,39 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.REALTIME_CHANNEL_STATES = exports.REALTIME_SUBSCRIBE_STATES = exports.REALTIME_LISTEN_TYPES = exports.REALTIME_POSTGRES_CHANGES_LISTEN_EVENT = exports.postgresChangesFilter = exports.RealtimePostgresFilterBuilder = void 0;
-const tslib_1 = require("tslib");
-const constants_1 = require("./lib/constants");
-const RealtimePresence_1 = tslib_1.__importDefault(require("./RealtimePresence"));
-const Transformers = tslib_1.__importStar(require("./lib/transformers"));
-const transformers_1 = require("./lib/transformers");
-const normalizeChannelError_1 = require("./lib/normalizeChannelError");
-const channelAdapter_1 = tslib_1.__importDefault(require("./phoenix/channelAdapter"));
-const RealtimePostgresFilterBuilder_1 = require("./RealtimePostgresFilterBuilder");
-var RealtimePostgresFilterBuilder_2 = require("./RealtimePostgresFilterBuilder");
-Object.defineProperty(exports, "RealtimePostgresFilterBuilder", { enumerable: true, get: function () { return RealtimePostgresFilterBuilder_2.RealtimePostgresFilterBuilder; } });
-Object.defineProperty(exports, "postgresChangesFilter", { enumerable: true, get: function () { return RealtimePostgresFilterBuilder_2.postgresChangesFilter; } });
-var REALTIME_POSTGRES_CHANGES_LISTEN_EVENT;
+import { CHANNEL_EVENTS, CHANNEL_STATES, DEFAULT_POSTGRES_CHANGES_WAIT_TIMEOUT, POSTGRES_CHANGES_WAIT_ERROR_GRACE, VSN_1_0_0, } from './lib/constants';
+import RealtimePresence from './RealtimePresence';
+import * as Transformers from './lib/transformers';
+import { httpEndpointURL } from './lib/transformers';
+import { normalizeChannelError } from './lib/normalizeChannelError';
+import ChannelAdapter from './phoenix/channelAdapter';
+import { RealtimePostgresFilterBuilder } from './RealtimePostgresFilterBuilder';
+export { RealtimePostgresFilterBuilder, postgresChangesFilter, } from './RealtimePostgresFilterBuilder';
+export var REALTIME_POSTGRES_CHANGES_LISTEN_EVENT;
 (function (REALTIME_POSTGRES_CHANGES_LISTEN_EVENT) {
     REALTIME_POSTGRES_CHANGES_LISTEN_EVENT["ALL"] = "*";
     REALTIME_POSTGRES_CHANGES_LISTEN_EVENT["INSERT"] = "INSERT";
     REALTIME_POSTGRES_CHANGES_LISTEN_EVENT["UPDATE"] = "UPDATE";
     REALTIME_POSTGRES_CHANGES_LISTEN_EVENT["DELETE"] = "DELETE";
-})(REALTIME_POSTGRES_CHANGES_LISTEN_EVENT || (exports.REALTIME_POSTGRES_CHANGES_LISTEN_EVENT = REALTIME_POSTGRES_CHANGES_LISTEN_EVENT = {}));
-var REALTIME_LISTEN_TYPES;
+})(REALTIME_POSTGRES_CHANGES_LISTEN_EVENT || (REALTIME_POSTGRES_CHANGES_LISTEN_EVENT = {}));
+export var REALTIME_LISTEN_TYPES;
 (function (REALTIME_LISTEN_TYPES) {
     REALTIME_LISTEN_TYPES["BROADCAST"] = "broadcast";
     REALTIME_LISTEN_TYPES["PRESENCE"] = "presence";
     REALTIME_LISTEN_TYPES["POSTGRES_CHANGES"] = "postgres_changes";
     REALTIME_LISTEN_TYPES["SYSTEM"] = "system";
-})(REALTIME_LISTEN_TYPES || (exports.REALTIME_LISTEN_TYPES = REALTIME_LISTEN_TYPES = {}));
-var REALTIME_SUBSCRIBE_STATES;
+})(REALTIME_LISTEN_TYPES || (REALTIME_LISTEN_TYPES = {}));
+export var REALTIME_SUBSCRIBE_STATES;
 (function (REALTIME_SUBSCRIBE_STATES) {
     REALTIME_SUBSCRIBE_STATES["SUBSCRIBED"] = "SUBSCRIBED";
     REALTIME_SUBSCRIBE_STATES["TIMED_OUT"] = "TIMED_OUT";
     REALTIME_SUBSCRIBE_STATES["CLOSED"] = "CLOSED";
     REALTIME_SUBSCRIBE_STATES["CHANNEL_ERROR"] = "CHANNEL_ERROR";
-})(REALTIME_SUBSCRIBE_STATES || (exports.REALTIME_SUBSCRIBE_STATES = REALTIME_SUBSCRIBE_STATES = {}));
-exports.REALTIME_CHANNEL_STATES = constants_1.CHANNEL_STATES;
+})(REALTIME_SUBSCRIBE_STATES || (REALTIME_SUBSCRIBE_STATES = {}));
+export const REALTIME_CHANNEL_STATES = CHANNEL_STATES;
 /** A channel is the basic building block of Realtime
  * and narrows the scope of data flow to subscribed clients.
  * You can think of a channel as a chatroom where participants are able to see who's online
  * and send and receive messages.
  */
-class RealtimeChannel {
+export default class RealtimeChannel {
     get state() {
         return this.channelAdapter.state;
     }
@@ -101,13 +95,13 @@ class RealtimeChannel {
             presence: { key: '', enabled: false },
             private: false,
         }, params.config);
-        this.channelAdapter = new channelAdapter_1.default(this.socket.socketAdapter, topic, this.params);
-        this.presence = new RealtimePresence_1.default(this);
+        this.channelAdapter = new ChannelAdapter(this.socket.socketAdapter, topic, this.params);
+        this.presence = new RealtimePresence(this);
         this._onClose(() => {
             this.socket._remove(this);
         });
         this._updateFilterTransform();
-        this.broadcastEndpointURL = (0, transformers_1.httpEndpointURL)(this.socket.socketAdapter.endPointURL());
+        this.broadcastEndpointURL = httpEndpointURL(this.socket.socketAdapter.endPointURL());
         this.private = this.params.config.private || false;
         if (!this.private && ((_b = (_a = this.params.config) === null || _a === void 0 ? void 0 : _a.broadcast) === null || _b === void 0 ? void 0 : _b.replay)) {
             throw new Error(`tried to use replay on public channel '${this.topic}'. It must be a private channel.`);
@@ -149,14 +143,14 @@ class RealtimeChannel {
                 accessTokenPayload.access_token = this.socket.accessTokenValue;
             }
             this._onError((reason) => {
-                callback === null || callback === void 0 ? void 0 : callback(REALTIME_SUBSCRIBE_STATES.CHANNEL_ERROR, (0, normalizeChannelError_1.normalizeChannelError)(reason));
+                callback === null || callback === void 0 ? void 0 : callback(REALTIME_SUBSCRIBE_STATES.CHANNEL_ERROR, normalizeChannelError(reason));
             });
             this._onClose(() => callback === null || callback === void 0 ? void 0 : callback(REALTIME_SUBSCRIBE_STATES.CLOSED));
             this.updateJoinPayload(Object.assign({ config }, accessTokenPayload));
             this._updateFilterMessage();
             const joinTimeout = (postgres_changes_options === null || postgres_changes_options === void 0 ? void 0 : postgres_changes_options.wait) && postgres_changes.length > 0
-                ? Math.max(timeout, ((_d = postgres_changes_options.timeout) !== null && _d !== void 0 ? _d : constants_1.DEFAULT_POSTGRES_CHANGES_WAIT_TIMEOUT) +
-                    constants_1.POSTGRES_CHANGES_WAIT_ERROR_GRACE)
+                ? Math.max(timeout, ((_d = postgres_changes_options.timeout) !== null && _d !== void 0 ? _d : DEFAULT_POSTGRES_CHANGES_WAIT_TIMEOUT) +
+                    POSTGRES_CHANGES_WAIT_ERROR_GRACE)
                 : timeout;
             this.channelAdapter
                 .subscribe(joinTimeout)
@@ -172,7 +166,7 @@ class RealtimeChannel {
                 this._updatePostgresBindings(postgres_changes, callback);
             })
                 .receive('error', (error) => {
-                this.state = constants_1.CHANNEL_STATES.errored;
+                this.state = CHANNEL_STATES.errored;
                 const message = Object.values(error).join(', ') || 'error';
                 callback === null || callback === void 0 ? void 0 : callback(REALTIME_SUBSCRIBE_STATES.CHANNEL_ERROR, new Error(message, { cause: error }));
             })
@@ -200,13 +194,13 @@ class RealtimeChannel {
             }
             else {
                 this.unsubscribe();
-                this.state = constants_1.CHANNEL_STATES.errored;
+                this.state = CHANNEL_STATES.errored;
                 callback === null || callback === void 0 ? void 0 : callback(REALTIME_SUBSCRIBE_STATES.CHANNEL_ERROR, new Error('mismatch between server and client bindings for postgres changes'));
                 return;
             }
         }
         this.bindings.postgres_changes = newPostgresBindings;
-        if (this.state != constants_1.CHANNEL_STATES.errored && callback) {
+        if (this.state != CHANNEL_STATES.errored && callback) {
             callback(REALTIME_SUBSCRIBE_STATES.SUBSCRIBED);
         }
     }
@@ -543,7 +537,7 @@ class RealtimeChannel {
         var _a, _b;
         if (args.type === 'broadcast' &&
             args.persist &&
-            (!this.private || this.socket.vsn === constants_1.VSN_1_0_0)) {
+            (!this.private || this.socket.vsn === VSN_1_0_0)) {
             const persistError = this.private
                 ? 'Realtime send() cannot store a message with protocol 1.0.0. Use httpSend() or connect with vsn 2.0.0.'
                 : 'Realtime send() cannot store a message on a public channel.';
@@ -680,7 +674,7 @@ class RealtimeChannel {
         // Duck-type `build()` in addition to `instanceof` so a builder constructed
         // against a duplicate copy of the package (separate module realm) still works.
         const filterValue = filter === null || filter === void 0 ? void 0 : filter.filter;
-        if (filterValue instanceof RealtimePostgresFilterBuilder_1.RealtimePostgresFilterBuilder ||
+        if (filterValue instanceof RealtimePostgresFilterBuilder ||
             (typeof filterValue === 'object' &&
                 filterValue !== null &&
                 typeof filterValue.build === 'function')) {
@@ -760,7 +754,7 @@ class RealtimeChannel {
     }
     /** @internal */
     _notThisChannelEvent(event, ref) {
-        const { close, error, leave, join } = constants_1.CHANNEL_EVENTS;
+        const { close, error, leave, join } = CHANNEL_EVENTS;
         const events = [close, error, leave, join];
         return ref && events.includes(event) && ref !== this.joinPush.ref;
     }
@@ -834,5 +828,4 @@ class RealtimeChannel {
         return records;
     }
 }
-exports.default = RealtimeChannel;
 //# sourceMappingURL=RealtimeChannel.js.map
